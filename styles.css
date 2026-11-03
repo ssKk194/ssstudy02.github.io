@@ -2337,6 +2337,104 @@ input:checked + .toggle-slider:before { transform: translateX(22px); }
 }
 .upload-hint { font-size: 0.8rem; color: var(--text-3); margin-top: 8px; }
 
+/* ── Refreshed Membership & Billing Card ── */
+.membership-dashboard-card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.membership-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.membership-badge-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.membership-plan-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 0 0 4px 0;
+}
+
+.membership-expiry-desc {
+  font-size: 0.86rem;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.membership-tier-icon {
+  font-size: 2rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.membership-upgrade-box {
+  background: rgba(99, 102, 241, 0.05);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.membership-perks-brief strong {
+  font-size: 0.9rem;
+  color: var(--text-1);
+}
+
+.membership-perks-brief ul {
+  margin: 8px 0 0 0;
+  padding-left: 20px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.membership-student-tag {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: var(--text-1);
+}
+
+.membership-student-tag strong {
+  color: #10B981;
+}
+
+.membership-btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* ═══════════════════════════════════════════════════════
    ADMIN MODAL & STATES (High-Clarity Command Suite)
 ═══════════════════════════════════════════════════════ */
@@ -2740,6 +2838,26 @@ input:checked + .toggle-slider:before { transform: translateX(22px); }
 .sv-toast.sv-toast-warning { border-color: rgba(245, 158, 11, 0.5); }
 .sv-toast:hover { transform: translateX(-50%) translateY(-2px) scale(1.02); }
 
+.toast-svg-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.sv-toast.sv-toast-success .toast-svg-wrap {
+  background: rgba(16, 185, 129, 0.18);
+}
+.sv-toast.sv-toast-error .toast-svg-wrap {
+  background: rgba(239, 68, 68, 0.18);
+}
+.sv-toast.sv-toast-warning .toast-svg-wrap {
+  background: rgba(245, 158, 11, 0.18);
+}
+
 /* ═══════════════════════════════════════════════════════
    PREMIUM CHATBOT UI
 ═══════════════════════════════════════════════════════ */
@@ -2977,16 +3095,30 @@ input:checked + .toggle-slider:before { transform: translateX(22px); }
 .pro-vip-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 14px;
+  gap: 8px;
+  padding: 6px 16px;
   border-radius: 50px;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   color: #FBBF24;
   font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   margin-bottom: 12px;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+}
+.vip-glow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F59E0B;
+  box-shadow: 0 0 10px #F59E0B;
+  animation: vipPulseDot 2s infinite ease-in-out;
+  display: inline-block;
+}
+@keyframes vipPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
 }
 .pro-gate-title {
   font-size: 1.9rem;
@@ -3080,11 +3212,35 @@ input:checked + .toggle-slider:before { transform: translateX(22px); }
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
 }
-.perk-icon {
-  font-size: 1.25rem;
-  line-height: 1;
+.perk-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #F59E0B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 1px;
+  transition: all 0.25s ease;
+}
+.perk-item:hover .perk-icon-box {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.45);
+  transform: translateY(-1px);
+}
+.feature-check-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10B981;
+  flex-shrink: 0;
 }
 .perk-item strong {
   display: block;
@@ -3400,6 +3556,316 @@ input:checked + .toggle-slider:before { transform: translateX(22px); }
   .pro-qr-wrapper img {
     width: 140px;
     height: 140px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   STUDENT OFFER (₹99 SPECIAL SUBSCRIPTION ACCESS)
+═══════════════════════════════════════════════════════ */
+.student-offer-wrapper {
+  margin: 0 0 20px 0;
+  width: 100%;
+}
+
+.student-offer-card {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(16, 185, 129, 0.09) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.08);
+  transition: all 0.25s ease;
+}
+
+[data-theme="light"] .student-offer-card {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.student-offer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 3px 10px;
+  border-radius: 50px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.student-cap-icon {
+  font-size: 0.95rem;
+}
+
+.student-offer-price-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-offer-price-tag .save-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #EF4444;
+  color: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+}
+
+.student-deal {
+  font-size: 0.88rem;
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.student-deal strong {
+  font-size: 1.15rem;
+  color: #10B981;
+  font-weight: 900;
+}
+
+.student-offer-text {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  margin: 0 0 12px 0;
+  line-height: 1.45;
+}
+
+.student-verify-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.student-input-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.student-input-wrap svg {
+  position: absolute;
+  left: 12px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.student-input-wrap input {
+  width: 100%;
+  padding: 10px 12px 10px 36px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: var(--text-1);
+  font-weight: 500;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.student-input-wrap input:focus {
+  border-color: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.btn-verify-student {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.btn-verify-student:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+}
+
+.btn-verify-student:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.student-verify-error {
+  font-size: 0.78rem;
+  color: #EF4444;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+
+.btn-resend-link {
+  background: none;
+  border: none;
+  color: #10B981;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  font-size: 0.78rem;
+  transition: opacity 0.2s;
+}
+
+.btn-resend-link:hover {
+  opacity: 0.8;
+}
+
+.btn-resend-link:disabled {
+  color: var(--text-3);
+  text-decoration: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Verified Student Banner */
+.student-verified-banner {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 95, 70, 0.22) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.15);
+  animation: fadeIn 0.3s ease;
+}
+
+.student-verified-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.verified-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.25);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.verified-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--text-1);
+  margin-bottom: 2px;
+}
+
+.verified-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #10B981;
+  color: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: 50px;
+  letter-spacing: 0.02em;
+}
+
+.verified-subtext {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.verified-subtext code {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.btn-change-student {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-change-student:hover {
+  border-color: var(--text-2);
+  color: var(--text-1);
+}
+
+/* Premium page student callout pill */
+.premium-student-offer-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin: 12px 0 16px 0;
+  font-size: 0.82rem;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.premium-student-offer-pill .pill-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.premium-student-offer-pill strong {
+  color: #10B981;
+}
+
+@media (max-width: 600px) {
+  .student-verify-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btn-verify-student {
+    width: 100%;
+  }
+  .student-verified-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .btn-change-student {
+    align-self: flex-end;
   }
 }
 
