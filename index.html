@@ -333,8 +333,19 @@
     <section class="page-section" id="notes">
       <div class="section-header reveal-up">
         <div>
+          <div class="notes-header-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span>Subject Vault</span>
+          </div>
           <h2 class="section-title">Subject Notes &amp; Syllabus</h2>
           <p class="section-desc">Select any subject to view syllabus materials and lecture notes.</p>
+        </div>
+        <div class="notes-search-wrapper">
+          <div class="notes-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="notes-subject-search" placeholder="Search subject or keyword..." oninput="handleNotesSubjectSearch(this.value)" autocomplete="off">
+            <button class="notes-search-clear hidden" id="notes-search-clear-btn" onclick="clearNotesSubjectSearch()" aria-label="Clear search">&times;</button>
+          </div>
         </div>
         <div class="filters-wrap">
           <button class="filter-tab active" data-filter="all">All Subjects</button>
@@ -350,7 +361,12 @@
           <button class="filter-tab" data-filter="evs">EVS</button>
         </div>
       </div>
-      <div class="subject-row-list" id="notes-grid"></div>
+      <div class="card-grid notes-subject-grid" id="notes-grid"></div>
+      <div class="notes-no-results hidden" id="notes-no-search-results">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <h4>No subjects found</h4>
+        <p>Try searching with another keyword or resetting the filter.</p>
+      </div>
     </section>
 
     <!-- SUBJECT DETAIL MODAL (SYLLABUS & NOTES) -->
@@ -370,9 +386,33 @@
           <button class="admin-close-btn" onclick="closeSubjectModal()" aria-label="Close">&times;</button>
         </div>
 
+        <!-- Quick Access Subnav Inside Modal -->
+        <div class="subject-modal-subnav">
+          <div class="subject-modal-tabs">
+            <button class="modal-tab-pill active" id="modal-tab-all" onclick="setSubjectModalTab('all')">
+              <span>All Documents</span>
+              <span class="modal-tab-count" id="modal-tab-all-count">0</span>
+            </button>
+            <button class="modal-tab-pill" id="modal-tab-syllabus" onclick="setSubjectModalTab('syllabus')">
+              <span class="tab-dot syllabus-dot"></span>
+              <span>Syllabus</span>
+              <span class="modal-tab-count" id="modal-tab-syllabus-count">0</span>
+            </button>
+            <button class="modal-tab-pill" id="modal-tab-notes" onclick="setSubjectModalTab('notes')">
+              <span class="tab-dot notes-dot"></span>
+              <span>Lecture Notes</span>
+              <span class="modal-tab-count" id="modal-tab-notes-count">0</span>
+            </button>
+          </div>
+          <div class="modal-quick-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="modal-file-search" placeholder="Filter in this subject..." oninput="filterSubjectModalItems(this.value)">
+          </div>
+        </div>
+
         <div class="subject-modal-body">
           <!-- Subsection 1: Syllabus -->
-          <div class="subject-subsection-block">
+          <div class="subject-subsection-block" id="modal-section-syllabus">
             <div class="subject-subsection-header">
               <h4 class="subject-subsection-title title-syllabus">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
@@ -384,7 +424,7 @@
           </div>
 
           <!-- Subsection 2: Notes -->
-          <div class="subject-subsection-block">
+          <div class="subject-subsection-block" id="modal-section-notes">
             <div class="subject-subsection-header">
               <h4 class="subject-subsection-title title-notes">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
@@ -457,35 +497,21 @@
         </div>
       </div>
       
-      <div class="pricing-grid reveal-up delay-1">
-        <!-- Lite Tier -->
-        <div class="pricing-card lite">
-          <h3 class="pricing-name">Lite Version</h3>
-          <div class="pricing-price">Rs 99<span class="period">/mo</span></div>
-          <p class="pricing-desc">Essential tools for the dedicated student.</p>
+      <div class="pricing-grid reveal-up delay-1" style="max-width: 540px; margin: 0 auto;">
+        <!-- Pro Tier (Only Plan - ₹129) -->
+        <div class="pricing-card pro" style="transform: none;">
+          <div class="popular-badge">Exclusive Access Pass</div>
+          <h3 class="pricing-name">StudyVault Pro</h3>
+          <div class="pricing-price">₹129<span class="period">/full access</span></div>
+          <p class="pricing-desc">The complete academic advantage with all curriculum notes, exams, and AI tools.</p>
           <ul class="pricing-features">
-            <li>✔ Access to all basic notes</li>
-            <li>✔ Unlimited Mock Exams</li>
-            <li>✔ Standard AI Tutor</li>
-            <li>✔ Community Forums</li>
+            <li>✔ Complete Notes &amp; Syllabus for all subjects</li>
+            <li>✔ Unlimited Mock Exams &amp; Previous Year Papers</li>
+            <li>✔ God-Mode AI Study Tutor (24/7 Doubt Solver)</li>
+            <li>✔ Daily Coding &amp; Brainstorming Challenges with Auto-Grading</li>
+            <li>✔ Instant PDF Reader, Search &amp; Document Downloads</li>
           </ul>
-          <button id="sub-btn-lite" class="btn-secondary" style="width:100%; margin-top:24px; padding:12px; font-size:1rem;" onclick="startSubscription('lite')">Subscribe to Lite</button>
-        </div>
-
-        <!-- Pro Tier -->
-        <div class="pricing-card pro">
-          <div class="popular-badge">Most Popular</div>
-          <h3 class="pricing-name">Pro Version</h3>
-          <div class="pricing-price">Rs 199<span class="period">/mo</span></div>
-          <p class="pricing-desc">The ultimate advantage for top grades.</p>
-          <ul class="pricing-features">
-            <li>✔ Everything in Lite</li>
-            <li>✔ Exclusive VIP Notes & Summaries</li>
-            <li>✔ God-Mode AI Tutor (GPT-4 / Flash)</li>
-            <li>✔ Detailed Analytics & Tracking</li>
-            <li>✔ 1-on-1 Mentorship Sessions</li>
-          </ul>
-          <button id="sub-btn-pro" class="btn-premium" style="width:100%; margin-top:24px; padding:12px; font-size:1rem;" onclick="startSubscription('pro')">Subscribe to Pro</button>
+          <button id="sub-btn-pro" class="btn-premium" style="width:100%; margin-top:24px; padding:14px; font-size:1.05rem;" onclick="startSubscription('pro')">Subscribe to Pro (₹129)</button>
         </div>
       </div>
     </section>
@@ -1411,8 +1437,8 @@
         <!-- Left: QR Code -->
         <div style="flex: 1; min-width: 250px; text-align: center; border-right: 1px dashed var(--border); padding-right: 40px;">
           <div style="margin-bottom: 24px;">
-            <div id="payment-amount" style="font-size: 3rem; font-weight: 900; color: var(--text-1); line-height: 1;">Rs 99</div>
-            <p id="payment-subtitle" style="color: var(--text-2); font-size: 1rem; font-weight: 600; margin-top: 8px;">Lite Version</p>
+            <div id="payment-amount" style="font-size: 3rem; font-weight: 900; color: var(--text-1); line-height: 1;">Rs 129</div>
+            <p id="payment-subtitle" style="color: var(--text-2); font-size: 1rem; font-weight: 600; margin-top: 8px;">StudyVault Pro Membership</p>
           </div>
           <div style="background: #fff; padding: 16px; border-radius: 12px; display: inline-block; margin-bottom: 16px; box-shadow: var(--shadow-sm);">
             <img id="payment-qr" src="" alt="UPI QR Code" style="width: 220px; height: 220px; display: block;" />
@@ -1497,6 +1523,175 @@
       <div id="admin-view-subs-content" style="padding:20px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:16px;">
         <div style="color:var(--text-2);">Loading submissions...</div>
       </div>
+    </div>
+  </div>
+
+  <!-- ONE-STEP ADVANCE PRO SUBSCRIPTION GATE (MANDATORY ACCESS LOCK) -->
+  <div id="pro-gate-overlay" class="pro-gate-overlay hidden">
+    <div class="pro-gate-container">
+      
+      <!-- Top Bar with User Info & Sign Out -->
+      <div class="pro-gate-topbar">
+        <div class="pro-gate-brand">
+          <div class="pro-gate-shield">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <span class="pro-gate-brand-name">StudyVault <strong>PRO</strong></span>
+        </div>
+        <div class="pro-gate-user-wrap">
+          <span class="pro-gate-user-email" id="pro-gate-user-email">Student Account</span>
+          <button class="pro-gate-logout-btn" onclick="signOut()" title="Sign out of this account">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Gate Card -->
+      <div class="pro-gate-card">
+        
+        <!-- State 1: Choose & Activate Pro Plan (Default) -->
+        <div id="pro-gate-purchase-state" class="pro-gate-state">
+          
+          <div class="pro-gate-header">
+            <div class="pro-vip-badge">
+              <span>✨ STUDYVAULT PRO REQUIRED</span>
+            </div>
+            <h2 class="pro-gate-title">Choose Pro to Access StudyVault</h2>
+            <p class="pro-gate-desc">
+              Your account requires an active Pro subscription to access lecture notes, exams, daily challenges, and AI tutor. Unlock everything below for just ₹129.
+            </p>
+          </div>
+
+          <div class="pro-gate-split">
+            <!-- Left: Value Proposition & Feature Highlights -->
+            <div class="pro-gate-perks">
+              <div class="pro-pricing-tag">
+                <div class="price-bubble">
+                  <span class="currency">₹</span>
+                  <span class="amount">129</span>
+                  <span class="tenure">/ full access</span>
+                </div>
+                <div class="price-strikethrough">
+                  <span class="original-price">₹499</span>
+                  <span class="discount-pill">74% OFF</span>
+                </div>
+              </div>
+
+              <div class="pro-perks-list">
+                <div class="perk-item">
+                  <div class="perk-icon">📚</div>
+                  <div>
+                    <strong>Complete Notes &amp; Syllabus</strong>
+                    <p>Verified notes for all 11+ curriculum subjects with instant PDF view.</p>
+                  </div>
+                </div>
+                <div class="perk-item">
+                  <div class="perk-icon">🎯</div>
+                  <div>
+                    <strong>Full Mock Exams &amp; PYQs</strong>
+                    <p>Live timed exams with instant scoring and previous year question solutions.</p>
+                  </div>
+                </div>
+                <div class="perk-item">
+                  <div class="perk-icon">🤖</div>
+                  <div>
+                    <strong>God-Mode AI Study Tutor</strong>
+                    <p>Instant answers, code debugging, active recall &amp; concept explainers.</p>
+                  </div>
+                </div>
+                <div class="perk-item">
+                  <div class="perk-icon">⚡</div>
+                  <div>
+                    <strong>Daily Challenges &amp; Brainstorms</strong>
+                    <p>Compiler judge, interactive MCQs, and continuous progress tracking.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: One-Step UPI Payment & UTR Submission -->
+            <div class="pro-gate-paybox">
+              <div class="pro-pay-header">
+                <span class="step-num">Step 1</span>
+                <strong>Scan &amp; Pay ₹129 via UPI</strong>
+              </div>
+
+              <div class="pro-qr-wrapper">
+                <img id="pro-gate-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&amp;data=upi%3A%2F%2Fpay%3Fpa%3D8159813896-4%40ybl%26pn%3DStudyVault%26am%3D129.00%26cu%3DINR" alt="UPI QR Code" />
+                <div class="qr-scan-badge">Scan with GPay, PhonePe, Paytm or Any UPI</div>
+              </div>
+
+              <!-- Direct 1-tap app launch for mobile -->
+              <a href="upi://pay?pa=8159813896-4@ybl&pn=StudyVault&am=129.00&cu=INR" class="btn-direct-upi">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                <span>Pay ₹129 via Installed UPI App</span>
+              </a>
+
+              <div class="pro-upi-copy-row">
+                <span class="upi-vpa-text">UPI ID: <strong>8159813896-4@ybl</strong></span>
+                <button class="btn-copy-upi" onclick="copyUpiVpa('8159813896-4@ybl')" type="button">Copy</button>
+              </div>
+
+              <div class="pro-utr-block">
+                <div class="pro-pay-header" style="margin-top: 14px;">
+                  <span class="step-num">Step 2</span>
+                  <strong>Enter 12-Digit UPI Ref / UTR</strong>
+                </div>
+                <div class="utr-input-box">
+                  <input type="text" id="pro-gate-utr-input" placeholder="e.g. 430129845612" maxlength="22" autocomplete="off" />
+                  <button type="button" id="pro-gate-activate-btn" class="btn-activate-pro" onclick="submitProGatePayment()">
+                    <span>Activate Pro Access</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+                <p class="pro-gate-note">🔒 Transactions verified securely by admin. Access is granted as soon as payment is confirmed.</p>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- State 2: Verification Pending State -->
+        <div id="pro-gate-pending-state" class="pro-gate-state hidden">
+          <div class="pending-notice-card">
+            <div class="pending-pulse-ring">
+              <div class="pending-clock-icon">⏳</div>
+            </div>
+            <h3 class="pending-title">Payment Verification in Progress</h3>
+            <p class="pending-sub">Your payment of <strong>₹129</strong> has been submitted. Our team verifies UPI transactions rapidly.</p>
+
+            <div class="pending-meta-box">
+              <div class="meta-line">
+                <span>Submitted UTR:</span>
+                <code id="pending-display-utr">Pending Submission</code>
+              </div>
+              <div class="meta-line">
+                <span>Plan:</span>
+                <strong style="color: #F59E0B;">StudyVault Pro (₹129)</strong>
+              </div>
+              <div class="meta-line">
+                <span>Status:</span>
+                <span class="status-pill-pending">Awaiting Admin Approval</span>
+              </div>
+            </div>
+
+            <div class="pending-actions">
+              <button class="btn-check-status" onclick="checkProStatusNow(true)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Check Status Now</span>
+              </button>
+              <button class="btn-resubmit-utr" onclick="showProGatePurchase()">
+                <span>Re-enter UTR / Change Transaction</span>
+              </button>
+            </div>
+
+            <p class="pending-auto-note">🔄 This screen auto-refreshes. As soon as approved, your dashboard unlocks automatically.</p>
+          </div>
+        </div>
+
+      </div>
+
     </div>
   </div>
 

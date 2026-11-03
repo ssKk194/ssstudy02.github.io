@@ -170,33 +170,24 @@ async function initAuth() {
   
   const tierDisplay = qs('#home-detail-tier');
   if (tierDisplay) {
-    let tierText = "Free Access";
-    if (userProfile.subscription_tier === 'lite') tierText = "Lite Version";
-    if (userProfile.subscription_tier === 'pro') tierText = "VIP Pro Version";
+    let tierText = "Free (Unsubscribed)";
+    if (userProfile.subscription_tier === 'pro') tierText = "VIP Pro Version (₹129)";
     tierDisplay.textContent = tierText;
   }
   
-  // Premium Page Buttons Logic
-  const btnLite = qs('#sub-btn-lite');
+  // Premium Page Buttons Logic (Only Pro - ₹129)
   const btnPro = qs('#sub-btn-pro');
-  if (btnLite && btnPro) {
+  if (btnPro) {
     if (userProfile.subscription_tier === 'pro') {
-      btnLite.textContent = "Current Plan";
-      btnLite.disabled = true;
-      btnLite.style.opacity = '0.5';
-      btnLite.style.cursor = 'not-allowed';
-      
-      btnPro.textContent = "Current Plan";
+      btnPro.textContent = "Current Plan (Active)";
       btnPro.disabled = true;
       btnPro.style.opacity = '0.5';
       btnPro.style.cursor = 'not-allowed';
-    } else if (userProfile.subscription_tier === 'lite') {
-      btnLite.textContent = "Current Plan";
-      btnLite.disabled = true;
-      btnLite.style.opacity = '0.5';
-      btnLite.style.cursor = 'not-allowed';
-      
-      btnPro.textContent = "Upgrade to Pro (Rs 119)";
+    } else {
+      btnPro.textContent = "Subscribe to Pro (₹129)";
+      btnPro.disabled = false;
+      btnPro.style.opacity = '1';
+      btnPro.style.cursor = 'pointer';
     }
   }
   
@@ -210,19 +201,14 @@ async function initAuth() {
   
   if (setPlan) {
     if (userProfile.subscription_tier === 'pro') {
-      setPlan.textContent = "VIP Pro Version";
-      setExpiry.textContent = `Valid until ${fmt(userProfile.subscription_expiry)}`;
-      cancelBox.classList.remove('hidden');
-      refAmt.textContent = "Rs 179";
-    } else if (userProfile.subscription_tier === 'lite') {
-      setPlan.textContent = "Lite Version";
-      setExpiry.textContent = `Valid until ${fmt(userProfile.subscription_expiry)}`;
-      cancelBox.classList.remove('hidden');
-      refAmt.textContent = "Rs 89";
+      setPlan.textContent = "VIP Pro Version (₹129)";
+      setExpiry.textContent = userProfile.subscription_expiry ? `Valid until ${fmt(userProfile.subscription_expiry)}` : 'Full Access Active';
+      cancelBox?.classList.remove('hidden');
+      if (refAmt) refAmt.textContent = "Rs 129";
     } else {
-      setPlan.textContent = "Free Access";
-      setExpiry.textContent = "Never expires";
-      cancelBox.classList.add('hidden');
+      setPlan.textContent = "Free Access (Locked)";
+      setExpiry.textContent = "Pro subscription required to access StudyVault";
+      cancelBox?.classList.add('hidden');
     }
 
     // Check for processed refunds
@@ -292,6 +278,20 @@ async function initAuth() {
   const soBtn = qs('#sign-out-btn');
   if (soBtn) soBtn.addEventListener('click', async () => { await signOut(); window.location.href = 'login.html'; });
 
+  // ─── MANDATORY PRO ACCESS LOCK ────────────────────────
+  if (adminMode) {
+    hideProGate();
+  } else if (userProfile && userProfile.subscription_tier === 'pro') {
+    if (userProfile.subscription_expiry && new Date(userProfile.subscription_expiry).getTime() < Date.now()) {
+      showProGate();
+    } else {
+      hideProGate();
+    }
+  } else {
+    // Non-Pro user cannot access anything after login!
+    showProGate();
+  }
+
   setupRealtimeSubscriptions();
 }
 
@@ -348,6 +348,11 @@ function triggerStaggeredCards(containerSel) {
 }
 
 function navigateTo(pageId) {
+  if (!adminMode && (!userProfile || userProfile.subscription_tier !== 'pro')) {
+    showProGate();
+    showToast('🔒 StudyVault Pro (₹129) is required to access the portal.', 'error');
+    return;
+  }
   if (pageId === currentPage) return;
   const finishTurbo = triggerTurboBar();
   const prev = qs(`#${currentPage}`);
@@ -773,6 +778,20 @@ const subjectThemes = {
   other: { color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.15)', icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>' }
 };
 
+const subjectFullNames = {
+  dsa: 'Data Structures & Algorithms',
+  cn: 'Computer Networks',
+  coa: 'Computer Organization & Architecture',
+  vm: 'Vedic Mathematics',
+  os: 'Operating Systems',
+  se: 'Software Engineering',
+  ap: 'Applied Physics',
+  m1: 'Engineering Mathematics I',
+  m2: 'Engineering Mathematics II',
+  evs: 'Environmental Studies',
+  other: 'General Curriculum'
+};
+
 let cachedNotes = [];
 let currentOpenSubjectKey = null;
 
@@ -780,7 +799,7 @@ async function loadNotes() {
   const grid = qs('#notes-grid');
   if (!grid) return;
   
-  grid.innerHTML = Array(4).fill(`<div class="subject-row-card shimmer" style="height: 72px;"></div>`).join('');
+  grid.innerHTML = Array(6).fill(`<div class="subject-card shimmer" style="height: 230px; opacity: 0.65;"></div>`).join('');
 
   const { data, error } = await supabase.from('notes').select('*').order('created_at', { ascending: false });
 
@@ -791,55 +810,107 @@ async function loadNotes() {
   const subjectKeys = Object.keys(SUBJECTS);
 
   grid.innerHTML = subjectKeys.map((subjKey, i) => {
-    const subjName = SUBJECTS[subjKey];
+    const shortName = SUBJECTS[subjKey] || subjKey;
+    const fullName = subjectFullNames[subjKey] || shortName;
     const theme = subjectThemes[subjKey] || subjectThemes.other;
 
     // Filter items belonging to this subject
     const subjectItems = cachedNotes.filter(n => n.subject === subjKey);
 
     // Group into 2 distinct subsections: Syllabus and Notes
-    const syllabusCount = subjectItems.filter(n => {
+    const syllabusItems = subjectItems.filter(n => {
       return n.doc_type === 'syllabus' || (n.title && n.title.toLowerCase().includes('syllabus')) || (n.description && n.description.includes('[SYLLABUS]'));
-    }).length;
-
+    });
+    const syllabusCount = syllabusItems.length;
     const notesCount = subjectItems.length - syllabusCount;
+    const totalCount = subjectItems.length;
 
     return `
-      <div class="subject-row-card reveal-up ${i % 3 === 1 ? 'delay-1' : i % 3 === 2 ? 'delay-2' : ''}" data-subject="${subjKey}" onclick="openSubjectModal('${subjKey}')" role="button" tabindex="0">
-        <div class="subject-row-left">
-          <div class="subject-row-icon" style="background: ${theme.bg}; color: ${theme.color};">
+      <div class="subject-card reveal-up ${i % 3 === 1 ? 'delay-1' : i % 3 === 2 ? 'delay-2' : ''}" 
+           data-subject="${subjKey}" 
+           onclick="openSubjectModal('${subjKey}', true, 'all')" 
+           role="button" 
+           tabindex="0"
+           onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); openSubjectModal('${subjKey}', true, 'all'); }"
+           style="--subject-theme: ${theme.color}; --subject-theme-bg: ${theme.bg};">
+        
+        <!-- Radiant Ambient Glow -->
+        <div class="subject-card-glow" style="background: radial-gradient(circle at top right, ${theme.color}33, transparent 70%);"></div>
+
+        <div class="subject-card-header">
+          <div class="subject-card-icon" style="background: ${theme.bg}; color: ${theme.color}; border: 1px solid ${theme.color}40;">
             ${theme.icon}
           </div>
-          <div class="subject-row-info">
-            <h3 class="subject-row-name">${escHtml(subjName)}</h3>
-            <p class="subject-row-meta">
-              <span class="subject-code-tag">SV-${subjKey.toUpperCase()}</span>
-              <span>•</span>
-              <span>${subjectItems.length} total ${subjectItems.length === 1 ? 'item' : 'items'}</span>
-            </p>
+          <div class="subject-card-meta-tags">
+            <span class="subject-code-tag">SV-${subjKey.toUpperCase()}</span>
+            <span class="subject-count-tag ${totalCount > 0 ? 'has-items' : ''}">
+              ${totalCount} ${totalCount === 1 ? 'doc' : 'docs'}
+            </span>
           </div>
         </div>
 
-        <div class="subject-row-right">
-          <div class="subject-summary-tags">
-            <span class="subject-pill-syllabus">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-              ${syllabusCount} Syllabus
-            </span>
-            <span class="subject-pill-notes">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-              ${notesCount} Notes
-            </span>
-          </div>
-          <div class="subject-arrow-btn" aria-label="Open ${escHtml(subjName)}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <div class="subject-card-body">
+          <h3 class="subject-card-title" title="${escHtml(fullName)}">${escHtml(fullName)}</h3>
+          <p class="subject-card-code-label">
+            <span>${escHtml(shortName)}</span>
+            <span>•</span>
+            <span>Study Vault Repository</span>
+          </p>
+
+          <!-- Breakdown Summary Bar -->
+          <div class="subject-card-breakdown">
+            <div class="subject-stat-pill ${syllabusCount > 0 ? 'active' : ''}">
+              <span class="stat-indicator syllabus-ind"></span>
+              <span class="stat-name">Syllabus</span>
+              <span class="stat-count">${syllabusCount}</span>
+            </div>
+            <div class="subject-stat-pill ${notesCount > 0 ? 'active' : ''}">
+              <span class="stat-indicator notes-ind"></span>
+              <span class="stat-name">Notes</span>
+              <span class="stat-count">${notesCount}</span>
+            </div>
           </div>
         </div>
+
+        <!-- Quick & Direct Accessible Options -->
+        <div class="subject-card-actions">
+          <button class="subject-quick-btn btn-syl ${syllabusCount === 0 ? 'btn-disabled' : ''}" 
+                  onclick="event.stopPropagation(); openSubjectModal('${subjKey}', true, 'syllabus');" 
+                  title="Directly view ${syllabusCount} Syllabus documents">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>Syllabus</span>
+            <span class="quick-count">${syllabusCount}</span>
+          </button>
+
+          <button class="subject-quick-btn btn-not ${notesCount === 0 ? 'btn-disabled' : ''}" 
+                  onclick="event.stopPropagation(); openSubjectModal('${subjKey}', true, 'notes');" 
+                  title="Directly view ${notesCount} Lecture Notes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>Notes</span>
+            <span class="quick-count">${notesCount}</span>
+          </button>
+
+          <button class="subject-quick-btn btn-open" 
+                  onclick="event.stopPropagation(); openSubjectModal('${subjKey}', true, 'all');" 
+                  title="Open complete subject repository">
+            <span>Explore</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
       </div>
     `;
   }).join('');
 
-  initFilters('.filter-tab', '.subject-row-card', 'subject');
+  initFilters('#notes .filter-tab', '.subject-card', 'subject');
+  qsa('#notes .filter-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const searchInput = qs('#notes-subject-search');
+      if (searchInput && searchInput.value) {
+        handleNotesSubjectSearch(searchInput.value);
+      }
+    });
+  });
   initRevealObserver();
 
   // If modal is currently open, refresh its contents
@@ -848,35 +919,135 @@ async function loadNotes() {
   }
 }
 
+// Search handler for notes subjects
+window.handleNotesSubjectSearch = function(query) {
+  const q = (query || '').toLowerCase().trim();
+  const clearBtn = qs('#notes-search-clear-btn');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+  const activeFilterBtn = qs('#notes .filter-tab.active');
+  const activeVal = activeFilterBtn?.dataset.filter || 'all';
+
+  const cards = qsa('#notes-grid .subject-card');
+  let matchCount = 0;
+  cards.forEach(card => {
+    const subjKey = (card.dataset.subject || '').toLowerCase();
+    const title = (card.querySelector('.subject-card-title')?.textContent || '').toLowerCase();
+    const code = (card.querySelector('.subject-code-tag')?.textContent || '').toLowerCase();
+    
+    const matchesFilter = (activeVal === 'all' || !activeVal || subjKey === activeVal);
+    const matchesQuery = (!q || subjKey.includes(q) || title.includes(q) || code.includes(q));
+
+    if (matchesFilter && matchesQuery) {
+      card.classList.remove('hidden');
+      matchCount++;
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+
+  const emptyMsg = qs('#notes-no-search-results');
+  if (emptyMsg) {
+    emptyMsg.classList.toggle('hidden', matchCount > 0);
+  }
+};
+
+window.clearNotesSubjectSearch = function() {
+  const input = qs('#notes-subject-search');
+  if (input) {
+    input.value = '';
+    handleNotesSubjectSearch('');
+    input.focus();
+  }
+};
+
 // Render helper for item row inside modal
 function renderSubjectItemRow(item) {
   const timeInfo = formatDateTimeRecord(item.created_at);
+  const isSyllabus = item.doc_type === 'syllabus' || (item.title && item.title.toLowerCase().includes('syllabus')) || (item.description && item.description.includes('[SYLLABUS]'));
+
   return `
-    <div class="subject-item-row">
+    <div class="subject-item-row" data-title="${escHtml(item.title).toLowerCase()}" data-type="${isSyllabus ? 'syllabus' : 'notes'}">
       <div class="subject-item-left">
-        <span class="subject-item-pdf-badge">PDF</span>
+        <div class="subject-item-pdf-badge" title="PDF Document">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span>PDF</span>
+        </div>
         <div class="subject-item-meta">
           <div class="subject-item-name" title="${escHtml(item.title)}">${escHtml(item.title)}</div>
           <div class="subject-item-time">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            ${timeInfo.fullStr}
+            <span class="item-type-badge ${isSyllabus ? 'badge-syl' : 'badge-not'}">${isSyllabus ? 'Syllabus' : 'Lecture Note'}</span>
+            <span class="meta-separator">•</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>${timeInfo.fullStr}</span>
           </div>
         </div>
       </div>
       <div class="subject-item-actions">
-        ${item.file_url ? `<button class="subject-item-btn" onclick="openFileViewer('${item.file_url}', '${escHtml(item.title).replace(/'/g, "\\'")}')">View PDF</button>` : ''}
-        ${adminMode ? `<button class="note-btn admin-del-btn" style="padding:4px 8px; font-size:0.7rem;" onclick="deleteNote('${item.id}')">Delete</button>` : ''}
+        ${item.file_url ? `
+          <button class="subject-item-btn view-action-btn" onclick="openFileViewer('${item.file_url}', '${escHtml(item.title).replace(/'/g, "\\'")}', 'free')" title="View in PDF reader">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <span>View PDF</span>
+          </button>
+          <a class="subject-item-btn external-action-btn" href="${item.file_url}" target="_blank" rel="noopener noreferrer" title="Open or download in new tab">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          </a>
+        ` : ''}
+        ${adminMode ? `
+          <button class="subject-item-btn delete-action-btn" onclick="deleteNote('${item.id}')" title="Delete Note">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        ` : ''}
       </div>
     </div>
   `;
 }
 
-window.openSubjectModal = function(subjKey, resetScroll = true) {
+// Modal category tab switching (All / Syllabus / Notes)
+window.setSubjectModalTab = function(tab) {
+  const allBtn = qs('#modal-tab-all');
+  const sylBtn = qs('#modal-tab-syllabus');
+  const notBtn = qs('#modal-tab-notes');
+  const sylSection = qs('#modal-section-syllabus');
+  const notSection = qs('#modal-section-notes');
+
+  [allBtn, sylBtn, notBtn].forEach(b => b?.classList.remove('active'));
+
+  if (tab === 'syllabus') {
+    sylBtn?.classList.add('active');
+    if (sylSection) sylSection.style.display = 'block';
+    if (notSection) notSection.style.display = 'none';
+  } else if (tab === 'notes') {
+    notBtn?.classList.add('active');
+    if (sylSection) sylSection.style.display = 'none';
+    if (notSection) notSection.style.display = 'block';
+  } else {
+    allBtn?.classList.add('active');
+    if (sylSection) sylSection.style.display = 'block';
+    if (notSection) notSection.style.display = 'block';
+  }
+};
+
+// Quick in-modal search across files
+window.filterSubjectModalItems = function(query) {
+  const q = (query || '').toLowerCase().trim();
+  const rows = qsa('#subject-detail-modal .subject-item-row');
+  rows.forEach(r => {
+    const title = (r.dataset.title || '').toLowerCase();
+    if (!q || title.includes(q)) {
+      r.style.display = 'flex';
+    } else {
+      r.style.display = 'none';
+    }
+  });
+};
+
+window.openSubjectModal = function(subjKey, resetScroll = true, defaultTab = 'all') {
   currentOpenSubjectKey = subjKey;
   const modal = qs('#subject-detail-modal');
   if (!modal) return;
 
-  const subjName = SUBJECTS[subjKey] || subjKey;
+  const subjName = subjectFullNames[subjKey] || SUBJECTS[subjKey] || subjKey;
   const theme = subjectThemes[subjKey] || subjectThemes.other;
 
   // Header info
@@ -888,6 +1059,7 @@ window.openSubjectModal = function(subjKey, resetScroll = true) {
   if (iconEl) {
     iconEl.style.background = theme.bg;
     iconEl.style.color = theme.color;
+    iconEl.style.border = `1px solid ${theme.color}40`;
     iconEl.innerHTML = theme.icon;
   }
   if (codeEl) codeEl.textContent = `SV-${subjKey.toUpperCase()}`;
@@ -903,6 +1075,18 @@ window.openSubjectModal = function(subjKey, resetScroll = true) {
   });
   const notesItems = subjectItems.filter(n => !syllabusItems.includes(n));
 
+  // Update tab counts
+  const allTabCount = qs('#modal-tab-all-count');
+  const sylTabCount = qs('#modal-tab-syllabus-count');
+  const notesTabCount = qs('#modal-tab-notes-count');
+  if (allTabCount) allTabCount.textContent = subjectItems.length;
+  if (sylTabCount) sylTabCount.textContent = syllabusItems.length;
+  if (notesTabCount) notesTabCount.textContent = notesItems.length;
+
+  // Reset file search box inside modal
+  const modalSearch = qs('#modal-file-search');
+  if (modalSearch) modalSearch.value = '';
+
   // Syllabus list
   const sylBadge = qs('#modal-syllabus-badge');
   const sylList = qs('#modal-syllabus-list');
@@ -910,7 +1094,10 @@ window.openSubjectModal = function(subjKey, resetScroll = true) {
   if (sylList) {
     sylList.innerHTML = syllabusItems.length > 0 
       ? syllabusItems.map(renderSubjectItemRow).join('') 
-      : `<p class="subject-empty-hint">No syllabus document uploaded for this subject yet.</p>`;
+      : `<div class="subject-empty-hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span>No syllabus document uploaded for this subject yet.</span>
+        </div>`;
   }
 
   // Notes list
@@ -920,8 +1107,14 @@ window.openSubjectModal = function(subjKey, resetScroll = true) {
   if (notesList) {
     notesList.innerHTML = notesItems.length > 0 
       ? notesItems.map(renderSubjectItemRow).join('') 
-      : `<p class="subject-empty-hint">No lecture notes uploaded for this subject yet.</p>`;
+      : `<div class="subject-empty-hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span>No lecture notes uploaded for this subject yet.</span>
+        </div>`;
   }
+
+  // Set the requested default tab (all, syllabus, or notes)
+  setSubjectModalTab(defaultTab || 'all');
 
   modal.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -3068,7 +3261,7 @@ window.deleteDailyChallenge = async function(id) {
 };
 
 /* ── FILE VIEWER ─────────────────────────────────────── */
-window.openFileViewer = function(url, title, requiredTier = 'lite') {
+window.openFileViewer = function(url, title, requiredTier = 'pro') {
   if (!checkPremiumAccess(requiredTier)) return;
   
   const overlay = qs('#file-viewer-overlay');
@@ -4533,7 +4726,7 @@ window.showToast = function(msg, type='info', duration=3200) {
    PREMIUM AI CHATBOT (DEMO MODE)
 ═══════════════════════════════════════════════════════ */
 window.toggleChat = function() {
-  if (!checkPremiumAccess('lite')) return;
+  if (!checkPremiumAccess('pro')) return;
   
   const cw = document.getElementById('chat-window');
   if (cw.classList.contains('hidden')) {
@@ -4611,23 +4804,153 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, 100);
 });
 
-// ─── PREMIUM SUBSCRIPTION & LOCKS ──────────────────────────────
-window.checkPremiumAccess = function(requiredTier = 'lite') {
-  if (adminMode) return true;
-  if (!userProfile) return false;
-  
-  const tier = userProfile.subscription_tier || 'free';
-  if (tier === 'pro') return true; // Pro has access to everything
-  if (tier === 'lite' && requiredTier === 'lite') return true;
-  
-  showToast('🔒 This content requires a ' + requiredTier.toUpperCase() + ' or PRO subscription.', 'error');
-  setTimeout(() => navigateTo('premium'), 1500);
-  return false;
+// ─── MANDATORY PRO SUBSCRIPTION GATE & LOCKS (₹129 ONLY) ──────
+let proPollingTimer = null;
+
+window.showProGate = async function() {
+  const overlay = qs('#pro-gate-overlay');
+  if (!overlay) return;
+
+  const emailEl = qs('#pro-gate-user-email');
+  if (emailEl && currentUser) emailEl.textContent = currentUser.email;
+
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  if (currentUser) {
+    // Check if user already has a pending payment
+    const { data: pendingList } = await supabase
+      .from('pending_payments')
+      .select('*')
+      .eq('user_id', currentUser.id)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (pendingList && pendingList.length > 0) {
+      showProGatePending(pendingList[0]);
+    } else {
+      showProGatePurchase();
+    }
+  } else {
+    showProGatePurchase();
+  }
+
+  startProStatusPolling();
 };
 
-let selectedTier = 'lite';
+window.hideProGate = function() {
+  const overlay = qs('#pro-gate-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  document.body.style.overflow = '';
+  stopProStatusPolling();
+};
 
-window.startSubscription = async function(tier) {
+window.showProGatePurchase = function() {
+  const purchaseState = qs('#pro-gate-purchase-state');
+  const pendingState = qs('#pro-gate-pending-state');
+  if (purchaseState) purchaseState.classList.remove('hidden');
+  if (pendingState) pendingState.classList.add('hidden');
+};
+
+window.showProGatePending = function(pendingData) {
+  const purchaseState = qs('#pro-gate-purchase-state');
+  const pendingState = qs('#pro-gate-pending-state');
+  if (purchaseState) purchaseState.classList.add('hidden');
+  if (pendingState) pendingState.classList.remove('hidden');
+
+  const utrEl = qs('#pending-display-utr');
+  if (utrEl && pendingData?.utr) {
+    utrEl.textContent = pendingData.utr;
+  }
+};
+
+window.submitProGatePayment = async function() {
+  if (!currentUser) return;
+  const utrInput = qs('#pro-gate-utr-input');
+  const utr = utrInput ? utrInput.value.trim() : '';
+
+  if (!utr || utr.length < 6) {
+    showToast('Please enter a valid 12-digit UPI Reference / UTR Number.', 'error');
+    utrInput?.focus();
+    return;
+  }
+
+  const btn = qs('#pro-gate-activate-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>Verifying...</span>';
+  }
+
+  const { data, error } = await supabase.from('pending_payments').insert({
+    user_id: currentUser.id,
+    user_email: currentUser.email,
+    tier: 'pro',
+    utr: utr,
+    status: 'pending'
+  }).select().single();
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = '<span>Activate Pro Access</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+  }
+
+  if (error) {
+    showToast('Error submitting payment: ' + error.message, 'error');
+  } else {
+    showToast('Payment submitted! Awaiting Admin verification.', 'success');
+    showProGatePending(data || { utr, tier: 'pro' });
+  }
+};
+
+window.checkProStatusNow = async function(userTriggered = false) {
+  if (!currentUser) return;
+  const { data: profile } = await supabase.from('profiles').select('subscription_tier, subscription_expiry').eq('id', currentUser.id).single();
+  if (profile && profile.subscription_tier === 'pro') {
+    userProfile = { ...(userProfile || {}), ...profile };
+    hideProGate();
+    showToast('🎉 StudyVault Pro is now Active! Full access granted.', 'success', 6000);
+    loadHomeDashboard();
+  } else if (userTriggered) {
+    showToast('Payment is still awaiting verification by Admin.', 'info');
+  }
+};
+
+function startProStatusPolling() {
+  stopProStatusPolling();
+  proPollingTimer = setInterval(() => {
+    checkProStatusNow(false);
+  }, 7000);
+}
+
+function stopProStatusPolling() {
+  if (proPollingTimer) {
+    clearInterval(proPollingTimer);
+    proPollingTimer = null;
+  }
+}
+
+window.copyUpiVpa = function(vpa) {
+  navigator.clipboard.writeText(vpa).then(() => {
+    showToast('UPI ID copied to clipboard: ' + vpa, 'success');
+  }).catch(() => {
+    showToast('UPI ID: ' + vpa, 'success');
+  });
+};
+
+window.checkPremiumAccess = function() {
+  if (adminMode) return true;
+  if (!userProfile || userProfile.subscription_tier !== 'pro') {
+    showProGate();
+    showToast('🔒 StudyVault Pro (₹129) is required to access StudyVault.', 'error');
+    return false;
+  }
+  return true;
+};
+
+let selectedTier = 'pro';
+
+window.startSubscription = async function(tier = 'pro') {
   if (adminMode) {
     showToast('Admin accounts automatically have God-Mode. No payment required.', 'success');
     return;
@@ -4637,30 +4960,24 @@ window.startSubscription = async function(tier) {
   const { count } = await supabase.from('pending_payments').select('*', { count: 'exact', head: true }).eq('user_id', currentUser.id).eq('status', 'pending');
   if (count > 0) {
     showToast('You already have a pending request! Please wait for Admin approval.', 'error');
+    showProGate();
     return;
   }
 
-  selectedTier = tier;
+  selectedTier = 'pro';
   const overlay = qs('#payment-overlay');
   
-  const upiVPA = '8159813896-4@ybl'; // Replace with real merchant UPI ID
-  let amountStr = '99.00';
+  const upiVPA = '8159813896-4@ybl';
+  const amountStr = '129.00';
   
-  if (tier === 'pro') {
-    amountStr = userProfile?.subscription_tier === 'lite' ? '119.00' : '199.00';
-    qs('#payment-amount').textContent = 'Rs ' + Math.floor(parseFloat(amountStr));
-    qs('#payment-subtitle').textContent = userProfile?.subscription_tier === 'lite' ? 'Pro Upgrade (from Lite)' : 'VIP Pro Version';
-  } else {
-    amountStr = '99.00';
-    qs('#payment-amount').textContent = 'Rs 99';
-    qs('#payment-subtitle').textContent = 'Lite Version';
-  }
+  qs('#payment-amount').textContent = 'Rs 129';
+  qs('#payment-subtitle').textContent = 'StudyVault Pro Membership';
   
   // Generate real UPI Intent QR Code
   const upiString = `upi://pay?pa=${upiVPA}&pn=StudyVault&am=${amountStr}&cu=INR`;
   qs('#payment-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiString)}`;
   
-  qs('#payment-utr').value = ''; // Clear previous UTR
+  qs('#payment-utr').value = '';
   overlay.classList.remove('hidden');
 };
 
@@ -4680,14 +4997,12 @@ window.processPayment = async function() {
   btn.style.opacity = '0.7';
   btn.style.pointerEvents = 'none';
   
-  // Simulate network delay for realism
-  await new Promise(resolve => setTimeout(resolve, 1500));
+  await new Promise(resolve => setTimeout(resolve, 1200));
   
-  // Submit to Admin Approval
   const { error } = await supabase.from('pending_payments').insert({
     user_id: currentUser.id,
     user_email: currentUser.email,
-    tier: selectedTier,
+    tier: 'pro',
     utr: utrInput,
     status: 'pending'
   });
@@ -4699,15 +5014,15 @@ window.processPayment = async function() {
   if (error) {
     showToast('Error submitting payment: ' + error.message, 'error');
   } else {
-    showToast('Payment submitted! Admin will verify your UTR shortly.', 'success');
+    showToast('Payment submitted! Awaiting Admin verification.', 'success');
     closePaymentModal();
+    showProGate();
   }
 };
 
 window.requestCancellation = async function() {
   if (userProfile?.subscription_expiry) {
     const expiry = new Date(userProfile.subscription_expiry).getTime();
-    // Start date is approx 30 days before expiry
     const startDate = expiry - (30 * 24 * 60 * 60 * 1000);
     const daysSinceStart = (Date.now() - startDate) / (1000 * 60 * 60 * 24);
     
@@ -4725,18 +5040,17 @@ window.requestCancellation = async function() {
 
   if (!confirm('Are you sure you want to request a cancellation and refund?')) return;
   
-  // Check for existing pending requests
   const { count } = await supabase.from('pending_payments').select('*', { count: 'exact', head: true }).eq('user_id', currentUser.id).eq('status', 'pending');
   if (count > 0) {
     showToast('You already have a pending request with the Admin.', 'error');
     return;
   }
   
-  const refundAmount = userProfile.subscription_tier === 'pro' ? '179' : '89';
+  const refundAmount = '129';
   const { error } = await supabase.from('pending_payments').insert({
     user_id: currentUser.id,
     user_email: currentUser.email,
-    tier: 'cancel_' + userProfile.subscription_tier,
+    tier: 'cancel_pro',
     utr: `Refund|${refundAmount}|${upiId}`,
     status: 'pending'
   });
