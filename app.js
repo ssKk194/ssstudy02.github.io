@@ -157,7 +157,7 @@ async function initAuth() {
   userProfile = profile;
 
   // BIOMETRIC UNLOCK
-  if (profile.biometric_enabled && window.Capacitor && window.Capacitor.isNativePlatform()) {
+  if (profile?.biometric_enabled && window.Capacitor && window.Capacitor.isNativePlatform()) {
     try {
       const { NativeBiometric } = window.Capacitor.Plugins;
       if (NativeBiometric) {
@@ -186,7 +186,7 @@ async function initAuth() {
   const homeSigPh = qs('#home-id-signature-ph');
   
   const idFooter = qs('#home-id-number');
-  if (idFooter) idFooter.textContent = 'ID: ' + profile.student_id;
+  if (idFooter && profile?.student_id) idFooter.textContent = 'ID: ' + profile.student_id;
   
   const displayName = profile?.display_name || currentUser.email.split('@')[0];
   if (uname) uname.textContent = adminMode ? 'Admin' : displayName;
@@ -4726,7 +4726,7 @@ window.sendChatMessage = async function() {
 /* ═══════════════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', async () => {
+async function bootStudyVault() {
   try {
     await initAuth();
   } finally {
@@ -4742,15 +4742,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     initRevealObserver();
     loadHomeDashboard();
   }, 100);
-});
+}
 
-// Register Service Worker for PWA
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootStudyVault);
+} else {
+  bootStudyVault();
+}
+
+// Register Service Worker for PWA (skip on localhost dev & native Capacitor)
+if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
+  const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  const handleSW = () => {
+    if (isLocalDev) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      }).catch(() => {});
+      return;
+    }
     navigator.serviceWorker.register('/sw.js').then(registration => {
-      console.log('ServiceWorker registration successful with scope: ', registration.scope);
-    }, err => {
-      console.log('ServiceWorker registration failed: ', err);
+      console.log('ServiceWorker registration successful with scope:', registration.scope);
+    }).catch(err => {
+      console.log('ServiceWorker registration failed:', err);
     });
-  });
+  };
+  if (document.readyState === 'complete') {
+    handleSW();
+  } else {
+    window.addEventListener('load', handleSW);
+  }
 }
