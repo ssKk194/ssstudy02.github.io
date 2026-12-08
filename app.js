@@ -126,6 +126,100 @@ function parseAppDate(val) {
   return new Date(val);
 }
 
+// ─── SUBSCRIPTION EXPIRY HELPERS (ENDS AT 12:00 PM ON EXPIRY DAY) ───
+let subExpiryTimeout = null;
+let subExpiryInterval = null;
+
+function hideAuthBootScreen() {
+  const boot = qs('#auth-boot-screen');
+  if (boot) boot.classList.add('boot-done');
+}
+
+function getSubscriptionExpiryNoonMs(expiryStr) {
+  if (!expiryStr) return null;
+  const d = parseAppDate(expiryStr);
+  if (!d || isNaN(d.getTime())) return null;
+  // Subscription always ends at 12:00:00 PM (noon) local time on the expiry calendar day
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0).getTime();
+}
+
+function isSubscriptionExpired(profile) {
+  if (!profile || profile.subscription_tier !== 'pro') return true;
+  if (!profile.subscription_expiry) return false;
+  const cutoffMs = getSubscriptionExpiryNoonMs(profile.subscription_expiry);
+  if (!cutoffMs) return false;
+  return Date.now() >= cutoffMs;
+}
+
+function stopSubscriptionExpiryWatcher() {
+  if (subExpiryTimeout) {
+    clearTimeout(subExpiryTimeout);
+    subExpiryTimeout = null;
+  }
+  if (subExpiryInterval) {
+    clearInterval(subExpiryInterval);
+    subExpiryInterval = null;
+  }
+}
+
+function enforceSubscriptionExpiry(notifyUser = true) {
+  if (adminMode) return;
+  stopSubscriptionExpiryWatcher();
+  if (userProfile) {
+    userProfile.subscription_tier = 'free';
+    userProfile.subscription_expiry = null;
+  }
+  if (currentUser) {
+    supabase.from('profiles').update({
+      subscription_tier: 'free',
+      subscription_expiry: null
+    }).eq('id', currentUser.id).then(() => {}).catch(() => {});
+  }
+  // Close any open study/exam/modal overlays immediately
+  try {
+    if (typeof closeFileViewer === 'function') closeFileViewer();
+    if (typeof closeExamUnlockModal === 'function') closeExamUnlockModal();
+    if (typeof closeChallengeWorkspace === 'function') closeChallengeWorkspace();
+    if (typeof closePaymentModal === 'function') closePaymentModal();
+    if (typeof closeSubjectModal === 'function') closeSubjectModal();
+  } catch (_) {}
+
+  showProGate();
+  if (notifyUser) {
+    showToast('Your StudyVault Pro subscription ended at 12:00 PM. Please renew to continue.', 'error', 7000);
+  }
+}
+
+function startSubscriptionExpiryWatcher() {
+  stopSubscriptionExpiryWatcher();
+  if (adminMode || !userProfile || userProfile.subscription_tier !== 'pro' || !userProfile.subscription_expiry) return;
+
+  const cutoffMs = getSubscriptionExpiryNoonMs(userProfile.subscription_expiry);
+  if (!cutoffMs) return;
+
+  const msRemaining = cutoffMs - Date.now();
+  if (msRemaining <= 0) {
+    enforceSubscriptionExpiry(true);
+    return;
+  }
+
+  // Exact timer for 12:00 PM cutoff (capped at ~24 days for setTimeout 32-bit limit)
+  if (msRemaining <= 2147483647) {
+    subExpiryTimeout = setTimeout(() => {
+      if (!adminMode && isSubscriptionExpired(userProfile)) {
+        enforceSubscriptionExpiry(true);
+      }
+    }, msRemaining + 50);
+  }
+
+  // Periodic check every 15s in case device slept across 12:00 PM
+  subExpiryInterval = setInterval(() => {
+    if (!adminMode && isSubscriptionExpired(userProfile)) {
+      enforceSubscriptionExpiry(true);
+    }
+  }, 15000);
+}
+
 /* ═══════════════════════════════════════════════════════
    AUTH
 ═══════════════════════════════════════════════════════ */
@@ -174,6 +268,15 @@ async function initAuth() {
       }
     }
   }
+  // Enforce 12:00 PM expiry immediately on load
+  if (!adminMode && profile && profile.subscription_tier === 'pro' && isSubscriptionExpired(profile)) {
+    profile.subscription_tier = 'free';
+    profile.subscription_expiry = null;
+    supabase.from('profiles').update({
+      subscription_tier: 'free',
+      subscription_expiry: null
+    }).eq('id', currentUser.id).then(() => {}).catch(() => {});
+  }
   userProfile = profile;
 
   // BIOMETRIC UNLOCK
@@ -219,12 +322,12 @@ async function initAuth() {
     if (adminMode) tierText = "Administrator (God-Mode)";
     else if (userProfile && userProfile.subscription_tier === 'pro') {
       const isStudent = window.isStudentOfferActive || (userProfile.student_email && userProfile.student_email.length > 3);
-      tierText = isStudent ? "StudyVault Pro (Student Rate - ₹99)" : "StudyVault Pro (₹129)";
+      tierText = isStudent ? "StudyVault Pro (Student Rate - ₹29)" : "StudyVault Pro (₹129)";
     }
     tierDisplay.textContent = tierText;
   }
   
-  // Premium Page Buttons Logic (Only Pro - ₹129 / ₹99 Student)
+  // Premium Page Buttons Logic (Only Pro - ₹129 / ₹29 Student)
   const btnPro = qs('#sub-btn-pro');
   if (btnPro) {
     if (userProfile && userProfile.subscription_tier === 'pro') {
@@ -234,7 +337,7 @@ async function initAuth() {
       btnPro.style.cursor = 'not-allowed';
     } else {
       const isStudent = window.isStudentOfferActive;
-      btnPro.textContent = isStudent ? "Subscribe to Pro (₹99 - Student Offer)" : "Subscribe to Pro (₹129)";
+      btnPro.textContent = isStudent ? "Subscribe to Pro (₹29 - Student Offer)" : "Subscribe to Pro (₹129)";
       btnPro.disabled = false;
       btnPro.style.opacity = '1';
       btnPro.style.cursor = 'pointer';
@@ -265,10 +368,10 @@ async function initAuth() {
       adminFreshBox?.classList.remove('hidden');
     } else if (userProfile && userProfile.subscription_tier === 'pro') {
       const isStudent = window.isStudentOfferActive || (userProfile.student_email && userProfile.student_email.length > 3);
-      setPlan.textContent = isStudent ? "StudyVault Pro (Student Rate - ₹99)" : "StudyVault Pro (Full Access - ₹129)";
+      setPlan.textContent = isStudent ? "StudyVault Pro (Student Rate - ₹29)" : "StudyVault Pro (Full Access - ₹129)";
       setPlan.style.color = isStudent ? "#10B981" : "#F59E0B";
       if (setExpiry) {
-        setExpiry.textContent = userProfile.subscription_expiry ? `Valid until ${fmt(userProfile.subscription_expiry)}` : 'Full Pro Access Active';
+        setExpiry.textContent = userProfile.subscription_expiry ? `Valid until ${fmt(userProfile.subscription_expiry)} (12:00 PM)` : 'Full Pro Access Active';
       }
       if (badgeLabel) badgeLabel.textContent = "ACTIVE MEMBERSHIP";
       if (tierIcon) {
@@ -279,7 +382,7 @@ async function initAuth() {
       upgradeBox?.classList.add('hidden');
       cancelBox?.classList.remove('hidden');
       adminFreshBox?.classList.add('hidden');
-      if (refAmt) refAmt.textContent = isStudent ? "Rs 99" : "Rs 129";
+      if (refAmt) refAmt.textContent = isStudent ? "Rs 29" : "Rs 129";
     } else {
       setPlan.textContent = "Free Plan (Access Locked)";
       setPlan.style.color = "#EF4444";
@@ -291,21 +394,23 @@ async function initAuth() {
       adminFreshBox?.classList.add('hidden');
     }
 
-    // Check for processed refunds
-    const { data: refunds } = await supabase.from('pending_payments')
+    // Check for processed refunds (non-blocking so Pro Gate / Boot never stalls)
+    supabase.from('pending_payments')
       .select('admin_utr, created_at')
       .eq('user_id', currentUser.id)
       .eq('status', 'approved')
       .like('tier', 'cancel_%')
       .order('created_at', { ascending: false })
-      .limit(1);
-
-    if (refunds && refunds.length > 0 && refunds[0].admin_utr) {
-      refStatusBox?.classList.remove('hidden');
-      if (refUtrDisplay) refUtrDisplay.textContent = refunds[0].admin_utr;
-    } else {
-      refStatusBox?.classList.add('hidden');
-    }
+      .limit(1)
+      .then(({ data: refunds }) => {
+        if (refunds && refunds.length > 0 && refunds[0].admin_utr) {
+          refStatusBox?.classList.remove('hidden');
+          if (refUtrDisplay) refUtrDisplay.textContent = refunds[0].admin_utr;
+        } else {
+          refStatusBox?.classList.add('hidden');
+        }
+      })
+      .catch(() => {});
   }
   
   const displayName = profile?.display_name || currentUser.email.split('@')[0];
@@ -365,17 +470,19 @@ async function initAuth() {
   checkAndApplyStudentOffer();
   if (adminMode) {
     hideProGate();
-  } else if (userProfile && userProfile.subscription_tier === 'pro') {
-    if (userProfile.subscription_expiry && new Date(userProfile.subscription_expiry).getTime() < Date.now()) {
-      showProGate();
-    } else {
-      hideProGate();
-    }
+  } else if (userProfile && userProfile.subscription_tier === 'pro' && !isSubscriptionExpired(userProfile)) {
+    hideProGate();
+    startSubscriptionExpiryWatcher();
   } else {
-    // Non-Pro user cannot access anything after login!
-    showProGate();
+    // Non-Pro or expired user cannot access anything after login!
+    if (userProfile && userProfile.subscription_tier === 'pro') {
+      enforceSubscriptionExpiry(false);
+    } else {
+      await showProGate();
+    }
   }
 
+  hideAuthBootScreen();
   setupRealtimeSubscriptions();
 }
 
@@ -400,7 +507,7 @@ function setupRealtimeSubscriptions() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pending_payments' }, payload => {
         const p = payload.new;
         if (p && p.status === 'pending') {
-          showToast(`New payment approval request: ${p.tier === 'pro_student' ? '₹99 (Student)' : '₹129'} from ${p.user_email}`, 'warning', 8000);
+          showToast(`New payment approval request: ${p.tier === 'pro_student' ? '₹29 (Student)' : '₹129'} from ${p.user_email}`, 'warning', 8000);
           checkAdminNotifications();
           if (currentPage === 'settings') loadPendingPayments();
         }
@@ -445,9 +552,13 @@ function triggerStaggeredCards(containerSel) {
 }
 
 function navigateTo(pageId) {
-  if (!adminMode && (!userProfile || userProfile.subscription_tier !== 'pro')) {
-    showProGate();
-    showToast('StudyVault Pro is required to access the portal.', 'error');
+  if (!adminMode && isSubscriptionExpired(userProfile)) {
+    if (userProfile && userProfile.subscription_tier === 'pro') {
+      enforceSubscriptionExpiry(true);
+    } else {
+      showProGate();
+      showToast('StudyVault Pro is required to access the portal.', 'error');
+    }
     return;
   }
   if (pageId === currentPage) return;
@@ -4891,7 +5002,11 @@ window.sendChatMessage = async function() {
    INIT
 ═══════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', async () => {
-  await initAuth();
+  try {
+    await initAuth();
+  } finally {
+    hideAuthBootScreen();
+  }
   initNavLinks();
   initTactileInteractions();
   initCardSpotlights();
@@ -4904,7 +5019,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, 100);
 });
 
-// ─── MANDATORY PRO SUBSCRIPTION GATE & STUDENT OFFER (₹129 / ₹99) ──────
+// ─── MANDATORY PRO SUBSCRIPTION GATE & STUDENT OFFER (₹129 / ₹29) ──────
 let proPollingTimer = null;
 
 // Student email validation helper
@@ -5006,10 +5121,10 @@ window.checkAndApplyStudentOffer = function() {
   updateProPricingUI();
 };
 
-// Update all UI elements for current pricing (₹99 Student vs ₹129 Standard)
+// Update all UI elements for current pricing (₹29 Student vs ₹129 Standard)
 window.updateProPricingUI = function() {
   const isStudent = window.isStudentOfferActive;
-  const currentPrice = isStudent ? 99 : 129;
+  const currentPrice = isStudent ? 29 : 129;
   const priceStr = currentPrice.toString();
   const upiVPA = '8159813896-4@ybl';
   const qrData = `upi://pay?pa=${upiVPA}&pn=StudyVault&am=${priceStr}.00&cu=INR`;
@@ -5024,10 +5139,10 @@ window.updateProPricingUI = function() {
   if (originalPriceEl) originalPriceEl.textContent = '₹499';
 
   const discountPillEl = qs('#pro-gate-discount-pill');
-  if (discountPillEl) discountPillEl.textContent = isStudent ? '80% OFF · STUDENT' : '74% OFF';
+  if (discountPillEl) discountPillEl.textContent = isStudent ? '94% OFF · STUDENT' : '74% OFF';
 
   const step1Label = qs('#pro-gate-step1-label');
-  if (step1Label) step1Label.textContent = isStudent ? 'Scan & Pay ₹99 via UPI (Student Offer Applied)' : 'Scan & Pay ₹129 via UPI';
+  if (step1Label) step1Label.textContent = isStudent ? 'Scan & Pay ₹29 via UPI (Student Offer Applied)' : 'Scan & Pay ₹129 via UPI';
 
   const qrImg = qs('#pro-gate-qr-img');
   if (qrImg) qrImg.src = qrUrl;
@@ -5039,7 +5154,7 @@ window.updateProPricingUI = function() {
   if (directUpiText) directUpiText.textContent = `Pay ₹${priceStr} via Installed UPI App`;
 
   const activateBtnText = qs('#pro-gate-activate-btn-text');
-  if (activateBtnText) activateBtnText.textContent = isStudent ? 'Activate Pro Access (₹99 Student Pass)' : 'Activate Pro Access';
+  if (activateBtnText) activateBtnText.textContent = isStudent ? 'Activate Pro Access (₹29 Student Pass)' : 'Activate Pro Access';
 
   const studentCard = qs('#student-offer-card');
   const studentBanner = qs('#student-verified-banner');
@@ -5060,15 +5175,15 @@ window.updateProPricingUI = function() {
 
   const premBtn = qs('#sub-btn-pro');
   if (premBtn && (!userProfile || userProfile.subscription_tier !== 'pro')) {
-    premBtn.textContent = isStudent ? 'Subscribe to Pro (₹99 - Student Offer)' : 'Subscribe to Pro (₹129)';
+    premBtn.textContent = isStudent ? 'Subscribe to Pro (₹29 - Student Offer)' : 'Subscribe to Pro (₹129)';
   }
 
   const premPillText = qs('#premium-student-pill-text');
   if (premPillText) {
     if (isStudent) {
-      premPillText.innerHTML = `<span class="feature-check-svg" style="display:inline-flex; vertical-align:middle; margin-right:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><strong>Student Offer Applied!</strong> Verified ID: <code>${escHtml(window.activeStudentId || 'STUDENT')}</code> — Special price <strong>₹99</strong>.`;
+      premPillText.innerHTML = `<span class="feature-check-svg" style="display:inline-flex; vertical-align:middle; margin-right:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><strong>Student Offer Applied!</strong> Verified ID: <code>${escHtml(window.activeStudentId || 'STUDENT')}</code> — Special price <strong>₹29</strong>.`;
     } else {
-      premPillText.innerHTML = `Student Offer: Get Pro for <strong>₹99</strong>! (Unique code sent to your registered email)`;
+      premPillText.innerHTML = `Student Offer: Get Pro for <strong>₹29</strong>! (Unique code sent to your registered email)`;
     }
   }
 
@@ -5132,7 +5247,7 @@ window.sendStudentVerificationOtp = async function(isResend = false) {
             Student Discount Verification
           </div>
           <h2 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 16px 0 8px 0;">Your Student Unlock Code</h2>
-          <p style="color: #94a3b8; font-size: 14px; margin: 0; line-height: 1.5;">Use the 6-digit code below to verify your Student ID (<strong>${studentId}</strong>) and unlock <strong>StudyVault Pro for just ₹99</strong> (Save ₹30).</p>
+          <p style="color: #94a3b8; font-size: 14px; margin: 0; line-height: 1.5;">Use the 6-digit code below to verify your Student ID (<strong>${studentId}</strong>) and unlock <strong>StudyVault Pro for just ₹29</strong> (Save ₹100).</p>
         </div>
         <div style="background: rgba(16, 185, 129, 0.08); border: 2px dashed #10B981; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
           <span style="display: block; font-size: 12px; font-weight: 700; color: #10B981; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px;">Your 6-Digit Code</span>
@@ -5140,7 +5255,7 @@ window.sendStudentVerificationOtp = async function(isResend = false) {
           <span style="display: block; font-size: 12px; color: #64748b; margin-top: 8px;">Valid for 15 minutes</span>
         </div>
         <p style="color: #94a3b8; font-size: 13px; line-height: 1.6; margin: 0 0 16px 0;">
-          Enter this code on the StudyVault subscription screen to activate your special ₹99 student rate.
+          Enter this code on the StudyVault subscription screen to activate your special ₹29 student rate.
         </p>
         <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; text-align: center; font-size: 11px; color: #64748b;">
           This code was sent to your personal registered account: ${targetEmail}
@@ -5189,7 +5304,7 @@ window.sendStudentVerificationOtp = async function(isResend = false) {
 // Alias for backwards compatibility
 window.verifyStudentEmailOffer = window.sendStudentVerificationOtp;
 
-// Confirm OTP code to unlock ₹99 rate
+// Confirm OTP code to unlock ₹29 rate
 window.confirmStudentOtp = function() {
   const otpInput = qs('#student-otp-input');
   const errorEl = qs('#student-otp-error');
@@ -5230,7 +5345,7 @@ window.confirmStudentOtp = function() {
   window.activeStudentId = verifiedStudentId;
 
   updateProPricingUI();
-  showToast('Code verified! Student discount unlocked: Pro is now just ₹99.', 'success', 6000);
+  showToast('Code verified! Student discount unlocked: Pro is now just ₹29.', 'success', 6000);
 };
 
 // Back to student ID input
@@ -5350,13 +5465,13 @@ window.showProGatePending = function(pendingData) {
   const isStudent = pendingData?.tier === 'pro_student' || (pendingData?.utr && (pendingData.utr.includes('[Student ID:') || pendingData.utr.includes('[Student:')));
   const planDisplay = qs('#pending-plan-display');
   if (planDisplay) {
-    planDisplay.textContent = isStudent ? 'StudyVault Pro (Student Offer - ₹99)' : 'StudyVault Pro (₹129)';
+    planDisplay.textContent = isStudent ? 'StudyVault Pro (Student Offer - ₹29)' : 'StudyVault Pro (₹129)';
     planDisplay.style.color = isStudent ? '#10B981' : '#F59E0B';
   }
 
   const amountSub = qs('#pending-amount-sub');
   if (amountSub) {
-    amountSub.innerHTML = `Your payment of <strong>${isStudent ? '₹99' : '₹129'}</strong> has been submitted. Our team verifies UPI transactions rapidly.`;
+    amountSub.innerHTML = `Your payment of <strong>${isStudent ? '₹29' : '₹129'}</strong> has been submitted. Our team verifies UPI transactions rapidly.`;
   }
 
   const utrEl = qs('#pending-display-utr');
@@ -5371,8 +5486,8 @@ async function sendAdminPaymentNotification({ userEmail, userId, tier, amount, u
   const isStudent = tier === 'pro_student';
   const isRefund = String(tier || '').startsWith('cancel_');
   
-  const planName = isRefund ? 'Cancellation & Refund Request' : (isStudent ? 'StudyVault Pro (Student Rate - ₹99)' : 'StudyVault Pro (Full Access - ₹129)');
-  const priceDisplay = amount ? `₹${amount}` : (isStudent ? '₹99' : '₹129');
+  const planName = isRefund ? 'Cancellation & Refund Request' : (isStudent ? 'StudyVault Pro (Student Rate - ₹29)' : 'StudyVault Pro (Full Access - ₹129)');
+  const priceDisplay = amount ? `₹${amount}` : (isStudent ? '₹29' : '₹129');
   const nowStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
   const portalUrl = (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://studyvault.portal';
 
@@ -5501,7 +5616,7 @@ window.submitProGatePayment = async function() {
 
   if (btn) {
     btn.disabled = false;
-    btn.innerHTML = `<span id="pro-gate-activate-btn-text">${isStudent ? 'Activate Pro Access (₹99 Student Pass)' : 'Activate Pro Access'}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    btn.innerHTML = `<span id="pro-gate-activate-btn-text">${isStudent ? 'Activate Pro Access (₹29 Student Pass)' : 'Activate Pro Access'}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
   }
 
   if (error) {
@@ -5513,7 +5628,7 @@ window.submitProGatePayment = async function() {
       userEmail: currentUser.email,
       userId: currentUser.id,
       tier: tierToSubmit,
-      amount: isStudent ? '99' : '129',
+      amount: isStudent ? '29' : '129',
       utr: utrToStore,
       studentId: isStudent ? window.activeStudentId : null
     });
@@ -5523,9 +5638,10 @@ window.submitProGatePayment = async function() {
 window.checkProStatusNow = async function(userTriggered = false) {
   if (!currentUser) return;
   const { data: profile } = await supabase.from('profiles').select('subscription_tier, subscription_expiry').eq('id', currentUser.id).single();
-  if (profile && profile.subscription_tier === 'pro') {
+  if (profile && profile.subscription_tier === 'pro' && !isSubscriptionExpired(profile)) {
     userProfile = { ...(userProfile || {}), ...profile };
     hideProGate();
+    startSubscriptionExpiryWatcher();
     showToast('StudyVault Pro is now Active! Full access granted.', 'success', 6000);
     loadHomeDashboard();
   } else if (userTriggered) {
@@ -5557,9 +5673,13 @@ window.copyUpiVpa = function(vpa) {
 
 window.checkPremiumAccess = function() {
   if (adminMode) return true;
-  if (!userProfile || userProfile.subscription_tier !== 'pro') {
-    showProGate();
-    showToast('StudyVault Pro is required to access StudyVault.', 'error');
+  if (isSubscriptionExpired(userProfile)) {
+    if (userProfile && userProfile.subscription_tier === 'pro') {
+      enforceSubscriptionExpiry(true);
+    } else {
+      showProGate();
+      showToast('StudyVault Pro is required to access StudyVault.', 'error');
+    }
     return false;
   }
   return true;
@@ -5586,9 +5706,9 @@ window.startSubscription = async function(tier = 'pro') {
   const overlay = qs('#payment-overlay');
   
   const upiVPA = '8159813896-4@ybl';
-  const amountStr = isStudent ? '99.00' : '129.00';
+  const amountStr = isStudent ? '29.00' : '129.00';
   
-  qs('#payment-amount').textContent = isStudent ? 'Rs 99' : 'Rs 129';
+  qs('#payment-amount').textContent = isStudent ? 'Rs 29' : 'Rs 129';
   qs('#payment-subtitle').textContent = isStudent ? 'StudyVault Pro (Student Offer)' : 'StudyVault Pro Membership';
   
   // Generate real UPI Intent QR Code
@@ -5643,7 +5763,7 @@ window.processPayment = async function() {
       userEmail: currentUser.email,
       userId: currentUser.id,
       tier: tierToSubmit,
-      amount: isStudent ? '99' : '129',
+      amount: isStudent ? '29' : '129',
       utr: utrToStore,
       studentId: isStudent ? window.activeStudentId : null
     });
@@ -5738,7 +5858,7 @@ window.loadPendingPayments = async function() {
     
     const isStudentTier = p.tier === 'pro_student';
     const tierBadge = isStudentTier
-      ? `<span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">PRO STUDENT (₹99)</span>`
+      ? `<span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">PRO STUDENT (₹29)</span>`
       : `<span style="background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem;">${p.tier.toUpperCase()}</span>`;
 
     return `
@@ -5791,9 +5911,10 @@ window.handlePaymentApproval = async function(paymentId, userId, tier, action) {
       if (uErr) return showToast('Error downgrading user: ' + uErr.message, 'error');
       showToast('Cancellation Approved! Refund initiated and user downgraded.', 'success');
     } else {
-      // Calculate expiry (1 month from now)
+      // Calculate expiry: 1 month from now, ending at exactly 12:00:00 PM (noon) that day
       const expiryDate = new Date();
       expiryDate.setMonth(expiryDate.getMonth() + 1);
+      expiryDate.setHours(12, 0, 0, 0);
       
       // Grant the tier (pro_student unlocks full 'pro' tier)
       const grantedTier = (tier === 'pro_student') ? 'pro' : tier;

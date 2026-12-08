@@ -29,6 +29,16 @@
 </head>
 <body>
 
+  <!-- Instant Auth Boot Screen (prevents dashboard flash before subscription check) -->
+  <div id="auth-boot-screen" class="auth-boot-screen">
+    <div class="auth-boot-card">
+      <div class="auth-boot-logo">SV</div>
+      <div class="auth-boot-title">StudyVault</div>
+      <div class="auth-boot-spinner"></div>
+      <div class="auth-boot-sub">Verifying session &amp; membership...</div>
+    </div>
+  </div>
+
   <!-- Top Page Turbo Progress Bar -->
   <div class="page-turbo-bar" id="page-turbo-bar"></div>
 
@@ -498,18 +508,18 @@
       </div>
       
       <div class="pricing-grid reveal-up delay-1" style="max-width: 540px; margin: 0 auto;">
-        <!-- Pro Tier (Only Plan - ₹129 / ₹99 Student Offer) -->
+        <!-- Pro Tier (Only Plan - ₹129 / ₹29 Student Offer) -->
         <div class="pricing-card pro" style="transform: none;">
           <div class="popular-badge">Exclusive Access Pass</div>
           <h3 class="pricing-name">StudyVault Pro</h3>
           <div class="pricing-price" id="premium-pricing-price"><span id="premium-price-val">₹129</span><span class="period">/full access</span></div>
           
           <!-- Student Offer Callout Pill -->
-          <div class="premium-student-offer-pill" id="premium-student-pill" onclick="showProGate()" style="cursor: pointer;" title="Click to verify student ID and unlock ₹99">
+          <div class="premium-student-offer-pill" id="premium-student-pill" onclick="showProGate()" style="cursor: pointer;" title="Click to verify student ID and unlock ₹29">
             <span class="pill-icon">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
             </span>
-            <span class="pill-text" id="premium-student-pill-text">Student Offer: Get Pro for <strong>₹99</strong> (Save ₹30 with Student Verification)</span>
+            <span class="pill-text" id="premium-student-pill-text">Student Offer: Get Pro for <strong>₹29</strong> (Save ₹100 with Student Verification)</span>
           </div>
 
           <p class="pricing-desc">The complete academic advantage with all curriculum notes, exams, and AI tools.</p>
@@ -577,13 +587,13 @@
                 <div class="membership-student-tag">
                   <span style="display:inline-flex; align-items:center; gap:6px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                    <strong>Student Discount:</strong> Pay only <strong>₹99</strong> (Save ₹30) by verifying your Student ID.
+                    <strong>Student Discount:</strong> Pay only <strong>₹29</strong> (Save ₹100) by verifying your Student ID.
                   </span>
                 </div>
 
                 <div class="membership-btn-row">
                   <button type="button" class="btn-premium" onclick="showProGate()" style="padding: 12px 20px; font-size: 0.95rem; font-weight: 800;">
-                    <span>Upgrade to Pro (₹129 / ₹99 Student)</span>
+                    <span>Upgrade to Pro (₹129 / ₹29 Student)</span>
                   </button>
                   <button type="button" class="btn-secondary" onclick="navigateTo('premium')" style="padding: 12px 18px; font-size: 0.88rem;">
                     <span>View Plan Details</span>
@@ -1635,7 +1645,7 @@
             </div>
             <h2 class="pro-gate-title">Choose Pro to Access StudyVault</h2>
             <p class="pro-gate-desc" id="pro-gate-desc">
-              Your account requires an active Pro subscription to access lecture notes, exams, daily challenges, and AI tutor. Unlock everything below for just ₹129 (or ₹99 for students).
+              Your account requires an active Pro subscription to access lecture notes, exams, daily challenges, and AI tutor. Unlock everything below for just ₹129 (or ₹29 for students).
             </p>
           </div>
 
@@ -1649,15 +1659,15 @@
                   <span>STUDENT OFFER AVAILABLE</span>
                 </div>
                 <div class="student-offer-price-tag">
-                  <span class="save-tag">SAVE ₹30</span>
-                  <span class="student-deal">Only <strong>₹99</strong></span>
+                  <span class="save-tag">SAVE ₹100</span>
+                  <span class="student-deal">Only <strong>₹29</strong></span>
                 </div>
               </div>
 
               <!-- Step 1: Enter Student College ID / Roll Number -->
               <div id="student-step-input" class="student-offer-body">
                 <p class="student-offer-text">
-                  Enter your official College Student ID or Roll Number below. A unique unlock code will be sent directly to your registered personal email (<strong id="student-send-target-email" style="color:#10B981;">your.email@gmail.com</strong>) to unlock <strong>StudyVault Pro</strong> for just <strong>₹99</strong>!
+                  Enter your official College Student ID or Roll Number below. A unique unlock code will be sent directly to your registered personal email (<strong id="student-send-target-email" style="color:#10B981;">your.email@gmail.com</strong>) to unlock <strong>StudyVault Pro</strong> for just <strong>₹29</strong>!
                 </p>
                 <div class="student-verify-row">
                   <div class="student-input-wrap">
@@ -1683,7 +1693,7 @@
                     <input type="text" id="student-otp-input" placeholder="6-digit code" maxlength="6" autocomplete="off" style="letter-spacing: 4px; font-weight: 800; text-align: center; font-family: monospace;" onkeypress="if(event.key==='Enter') confirmStudentOtp()" />
                   </div>
                   <button type="button" class="btn-verify-student" id="btn-confirm-otp" onclick="confirmStudentOtp()">
-                    <span>Confirm &amp; Unlock ₹99</span>
+                    <span>Confirm &amp; Unlock ₹29</span>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
                   </button>
                   <button type="button" class="btn-change-student" onclick="backToStudentInput()">Change ID</button>
@@ -1706,10 +1716,10 @@
                 <div>
                   <div class="verified-heading">
                     <strong>Student Offer Unlocked!</strong>
-                    <span class="verified-pill">₹99 Special Rate</span>
+                    <span class="verified-pill">₹29 Special Rate</span>
                   </div>
                   <div class="verified-subtext">
-                    Verified Student ID: <code id="verified-student-id-display">STUDENT-ID</code> — Standard ₹129 reduced to <strong>₹99</strong>.
+                    Verified Student ID: <code id="verified-student-id-display">STUDENT-ID</code> — Standard ₹129 reduced to <strong>₹29</strong>.
                   </div>
                 </div>
               </div>
