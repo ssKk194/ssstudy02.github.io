@@ -35,7 +35,7 @@
       <div class="auth-boot-logo">SV</div>
       <div class="auth-boot-title">StudyVault</div>
       <div class="auth-boot-spinner"></div>
-      <div class="auth-boot-sub">Verifying session &amp; membership...</div>
+      <div class="auth-boot-sub">Verifying session...</div>
     </div>
   </div>
 
@@ -76,10 +76,6 @@
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
           <span class="nav-text">Daily Quiz &amp; DSA</span>
         </a></li>
-        <li><a href="#" class="nav-link nav-premium" data-page="premium">
-          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-          <span class="nav-text">Premium</span>
-        </a></li>
       </ul>
 
       <div class="nav-actions">
@@ -88,10 +84,6 @@
           <span class="user-name" id="user-name-text">Loading...</span>
         </div>
         <button class="admin-only btn-secondary" id="admin-panel-btn" onclick="openAdminPanel('notes')">+ Upload</button>
-        <button class="admin-only" id="admin-notif-bell" onclick="openAdminPanel('approvals')" style="background: none; border: none; cursor: pointer; position: relative; color: var(--text-2); padding: 8px; align-items: center; justify-content: center; transition: color 0.2s;" onmouseover="this.style.color='var(--text-1)'" onmouseout="this.style.color='var(--text-2)'">
-          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          <span id="admin-notif-badge" class="hidden" style="position: absolute; top: 0px; right: 0px; background: red; color: white; border-radius: 50%; padding: 2px 5px; font-size: 0.65rem; font-weight: bold; border: 2px solid var(--bg);">0</span>
-        </button>
         <button class="btn-secondary" id="sign-out-btn">Sign Out</button>
       </div>
     </div>
@@ -308,17 +300,6 @@
                 <span class="status-dot"></span> Active Session
               </span>
             </div>
-            
-            <div class="detail-row">
-              <span class="detail-label">Membership Tier</span>
-              <span class="detail-value" id="home-detail-tier" style="color: var(--accent); font-weight: 800;">Loading...</span>
-            </div>
-
-            <div class="details-action-box">
-              <button class="upgrade-btn-subtle" onclick="navigateTo('premium')">
-                <span>Manage Plan / Upgrade</span>
-              </button>
-            </div>
           </div>
 
           <!-- Study Tip / Motivation Widget -->
@@ -498,43 +479,6 @@
       <div class="card-grid" id="daily-challenges-grid"></div>
     </section>
 
-    <!-- PREMIUM PAGE -->
-    <section class="page-section" id="premium">
-      <div class="section-header reveal-up">
-        <div style="text-align: center; width: 100%;">
-          <h2 class="section-title">Upgrade Your Learning</h2>
-          <p class="section-desc" style="max-width: 600px; margin: 0 auto;">Unlock advanced features, priority support, and exclusive study materials.</p>
-        </div>
-      </div>
-      
-      <div class="pricing-grid reveal-up delay-1" style="max-width: 540px; margin: 0 auto;">
-        <!-- Pro Tier (Only Plan - ₹129 / ₹29 Student Offer) -->
-        <div class="pricing-card pro" style="transform: none;">
-          <div class="popular-badge">Exclusive Access Pass</div>
-          <h3 class="pricing-name">StudyVault Pro</h3>
-          <div class="pricing-price" id="premium-pricing-price"><span id="premium-price-val">₹129</span><span class="period">/full access</span></div>
-          
-          <!-- Student Offer Callout Pill -->
-          <div class="premium-student-offer-pill" id="premium-student-pill" onclick="showProGate()" style="cursor: pointer;" title="Click to verify student ID and unlock ₹29">
-            <span class="pill-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-            </span>
-            <span class="pill-text" id="premium-student-pill-text">Student Offer: Get Pro for <strong>₹29</strong> (Save ₹100 with Student Verification)</span>
-          </div>
-
-          <p class="pricing-desc">The complete academic advantage with all curriculum notes, exams, and AI tools.</p>
-          <ul class="pricing-features">
-            <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Complete Notes &amp; Syllabus for all subjects</li>
-            <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Unlimited Mock Exams &amp; Previous Year Papers</li>
-            <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> God-Mode AI Study Tutor (24/7 Doubt Solver)</li>
-            <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Daily Coding &amp; Brainstorming Challenges with Auto-Grading</li>
-            <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Instant PDF Reader, Search &amp; Document Downloads</li>
-          </ul>
-          <button id="sub-btn-pro" class="btn-premium" style="width:100%; margin-top:24px; padding:14px; font-size:1.05rem;" onclick="startSubscription('pro')">Subscribe to Pro (₹129)</button>
-        </div>
-      </div>
-    </section>
-
     <!-- SETTINGS PAGE -->
     <section class="page-section" id="settings">
       <div class="section-header reveal-up">
@@ -549,94 +493,12 @@
         <div class="settings-sidebar">
           <button class="settings-tab-btn active" data-tab="general" onclick="switchSettingsTab('general')">General</button>
           <button class="settings-tab-btn" data-tab="profile" onclick="switchSettingsTab('profile')">Profile</button>
-          <button class="settings-tab-btn" data-tab="membership" onclick="switchSettingsTab('membership')">Membership</button>
           <button class="settings-tab-btn" data-tab="security" onclick="switchSettingsTab('security')">Privacy & Security</button>
           <button class="settings-tab-btn" data-tab="notifications" onclick="switchSettingsTab('notifications')">Notifications</button>
         </div>
         
         <!-- Settings Content -->
         <div class="settings-content">
-          <!-- Membership & Billing Panel (Fresh & Refreshed) -->
-          <div class="settings-panel" data-panel="membership">
-            <h3 class="settings-panel-title">Membership &amp; Billing</h3>
-            
-            <div class="membership-dashboard-card">
-              <div class="membership-status-header">
-                <div>
-                  <span class="membership-badge-label" id="membership-badge-label">STATUS</span>
-                  <h4 id="settings-current-plan" class="membership-plan-name">Free Plan (Locked)</h4>
-                  <p id="settings-plan-expiry" class="membership-expiry-desc">Pro subscription required to access StudyVault features.</p>
-                </div>
-                <div id="membership-tier-icon" class="membership-tier-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                </div>
-              </div>
-
-              <!-- Unsubscribed / Free User Upsell Action -->
-              <div id="membership-upgrade-box" class="membership-upgrade-box">
-                <div class="membership-perks-brief">
-                  <strong>Unlock StudyVault Pro:</strong>
-                  <ul>
-                    <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> 11+ Curriculum Subjects with Full Notes &amp; Syllabus</li>
-                    <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Timed Mock Exams, PYQs &amp; Instant Answer Grading</li>
-                    <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> God-Mode AI Doubt Solver &amp; Concept Explainer</li>
-                    <li><span class="feature-check-svg"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span> Daily Coding Judged Challenges</li>
-                  </ul>
-                </div>
-                
-                <div class="membership-student-tag">
-                  <span style="display:inline-flex; align-items:center; gap:6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                    <strong>Student Discount:</strong> Pay only <strong>₹29</strong> (Save ₹100) by verifying your Student ID.
-                  </span>
-                </div>
-
-                <div class="membership-btn-row">
-                  <button type="button" class="btn-premium" onclick="showProGate()" style="padding: 12px 20px; font-size: 0.95rem; font-weight: 800;">
-                    <span>Upgrade to Pro (₹129 / ₹29 Student)</span>
-                  </button>
-                  <button type="button" class="btn-secondary" onclick="navigateTo('premium')" style="padding: 12px 18px; font-size: 0.88rem;">
-                    <span>View Plan Details</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Admin Only: Global Fresh Start Controls -->
-              <div id="admin-fresh-start-box" class="hidden" style="margin-top: 10px; padding: 16px; border-radius: 12px; background: rgba(239, 68, 68, 0.08); border: 1px dashed rgba(239, 68, 68, 0.4);">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                  <div>
-                    <h4 style="color: #EF4444; margin: 0 0 4px 0; font-size: 0.95rem; font-weight: 800; display:flex; align-items:center; gap:6px;">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                      Admin Fresh Start Control
-                    </h4>
-                    <p style="color: var(--text-2); font-size: 0.8rem; margin: 0;">Reset all user subscriptions to Free and clean up pending transactions for a fresh launch.</p>
-                  </div>
-                  <button type="button" class="btn-secondary" onclick="adminTriggerGlobalFreshStart()" style="border-color: #EF4444; color: #EF4444; font-weight: 700; padding: 8px 16px; display:inline-flex; align-items:center; gap:6px;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                    <span>Refresh &amp; Reset All Users</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Pro User: Active Plan Details & Cancellation -->
-              <div id="cancel-sub-box" class="hidden" style="width: 100%; margin-top: 10px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); padding: 16px; border-radius: 10px;">
-                <h4 style="color: #EF4444; margin-bottom: 8px;">Cancel Subscription</h4>
-                <p style="font-size: 0.85rem; color: var(--text-2); margin-bottom: 12px;">Canceling your subscription will downgrade your account back to Free. You will receive a prorated refund of <strong id="refund-amount">Rs 129</strong>.</p>
-                <div style="margin-bottom: 16px;">
-                  <label style="display: block; font-size: 0.8rem; color: var(--text-1); margin-bottom: 6px; font-weight: bold;">Enter your UPI ID for Refund</label>
-                  <input type="text" id="refund-upi-id" class="admin-input" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-1);" placeholder="e.g. yourname@upi" />
-                </div>
-                <button class="btn-secondary" style="border-color: #EF4444; color: #EF4444; width: 100%;" onclick="requestCancellation()">Request Cancellation &amp; Refund</button>
-              </div>
-
-              <div id="refund-status-box" class="hidden" style="width: 100%; margin-top: 10px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); padding: 16px; border-radius: 8px;">
-                <h4 style="color: #10B981; margin-bottom: 8px;">Refund Processed</h4>
-                <p style="font-size: 0.85rem; color: var(--text-2);">Your recent cancellation was approved. The refund was sent to your UPI.</p>
-                <p style="font-size: 0.9rem; color: var(--text-1); margin-top: 8px;"><strong>Transaction ID / UTR:</strong> <span id="refund-utr-display"></span></p>
-              </div>
-            </div>
-          </div>
-          
           <!-- General -->
           <div class="settings-panel active" data-panel="general">
             <h3 class="settings-panel-title">General Preferences</h3>
@@ -1121,13 +983,6 @@
           <div>
             <div class="admin-nav-group-title">Portal Administration</div>
             <div class="admin-nav-list">
-              <button class="admin-tab-btn" data-tab="approvals" onclick="switchAdminTab('approvals')">
-                <span class="admin-tab-icon">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-                </span>
-                <span>Payment Approvals</span>
-              </button>
-              
               <button class="admin-tab-btn" data-tab="mail" onclick="switchAdminTab('mail')">
                 <span class="admin-tab-icon">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
@@ -1433,15 +1288,6 @@
           <div id="admin-responses-list" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
 
-        <!-- Approvals Panel -->
-        <div class="admin-tab-panel" data-panel="approvals" id="admin-panel-approvals">
-          <div class="panel-header-desc">
-            <h3 class="panel-headline">Subscription &amp; Payment Verification</h3>
-            <p class="panel-subtext">Approve or reject student UPI UTR transactions to activate pro access.</p>
-          </div>
-          <div id="admin-approvals-list" style="display:flex; flex-direction:column; gap:12px;"></div>
-        </div>
-
         <!-- Mail Configuration Panel -->
         <div class="admin-tab-panel" data-panel="mail" id="admin-panel-mail">
           <div class="panel-header-desc">
@@ -1506,49 +1352,6 @@
     </div>
   </div>
 
-  <!-- UPI PAYMENT MODAL -->
-  <div class="exam-active-overlay hidden" id="payment-overlay" style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 9999; display: flex; align-items: center; justify-content: center;">
-    <div class="payment-modal reveal-up" style="background: var(--bg-2); padding: 40px; border-radius: var(--r-xl); width: 750px; max-width: 95%; border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0,0,0,0.2);">
-      
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--text-1); margin: 0;">Complete Your Subscription</h3>
-        <button class="close-btn" style="background: none; border: none; font-size: 1.8rem; cursor: pointer; color: var(--text-3);" onclick="closePaymentModal()">&times;</button>
-      </div>
-
-      <div style="display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap;">
-        <!-- Left: QR Code -->
-        <div style="flex: 1; min-width: 250px; text-align: center; border-right: 1px dashed var(--border); padding-right: 40px;">
-          <div style="margin-bottom: 24px;">
-            <div id="payment-amount" style="font-size: 3rem; font-weight: 900; color: var(--text-1); line-height: 1;">Rs 129</div>
-            <p id="payment-subtitle" style="color: var(--text-2); font-size: 1rem; font-weight: 600; margin-top: 8px;">StudyVault Pro Membership</p>
-          </div>
-          <div style="background: #fff; padding: 16px; border-radius: 12px; display: inline-block; margin-bottom: 16px; box-shadow: var(--shadow-sm);">
-            <img id="payment-qr" src="" alt="UPI QR Code" style="width: 220px; height: 220px; display: block;" />
-          </div>
-          <p style="font-size: 0.85rem; color: var(--text-3); font-weight: 500;">Scan with PhonePe, GPay, Paytm or any UPI App.</p>
-        </div>
-        
-        <!-- Right: Verification Form -->
-        <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; justify-content: center;">
-          <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2); padding: 16px; border-radius: 12px; margin-bottom: 24px;">
-            <h4 style="font-size: 0.95rem; font-weight: 700; color: #D97706; margin-bottom: 8px;">How to proceed?</h4>
-            <ul style="font-size: 0.85rem; color: var(--text-2); margin: 0; padding-left: 20px; line-height: 1.5;">
-              <li>Open your UPI app.</li>
-              <li>Scan the QR code on the left.</li>
-              <li>Complete the payment.</li>
-              <li>Enter the 12-digit UTR/Reference number below.</li>
-            </ul>
-          </div>
-          
-          <label class="admin-label" style="display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-1); margin-bottom: 8px;">Enter UTR / Reference No.</label>
-          <input type="text" id="payment-utr" class="admin-input" style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-1); font-size: 1rem; font-weight: 600; margin-bottom: 24px;" placeholder="e.g. 123456789012" />
-          
-          <button class="btn-premium" id="pay-now-btn" style="width: 100%; padding: 16px; font-size: 1.05rem; border-radius: 50px; border: none; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;" onclick="processPayment()">Verify Payment</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MCQ / QUIZ POPUP MODAL (POPUP OF OPTIONS) -->
   <div class="modal hidden" id="mcq-popup-modal" style="position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:3500; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(8px);">
     <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:18px; width:92%; max-width:620px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);">
@@ -1608,264 +1411,6 @@
       <div id="admin-view-subs-content" style="padding:20px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:16px;">
         <div style="color:var(--text-2);">Loading submissions...</div>
       </div>
-    </div>
-  </div>
-
-  <!-- ONE-STEP ADVANCE PRO SUBSCRIPTION GATE (MANDATORY ACCESS LOCK) -->
-  <div id="pro-gate-overlay" class="pro-gate-overlay hidden">
-    <div class="pro-gate-container">
-      
-      <!-- Top Bar with User Info & Sign Out -->
-      <div class="pro-gate-topbar">
-        <div class="pro-gate-brand">
-          <div class="pro-gate-shield">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-          </div>
-          <span class="pro-gate-brand-name">StudyVault <strong>PRO</strong></span>
-        </div>
-        <div class="pro-gate-user-wrap">
-          <span class="pro-gate-user-email" id="pro-gate-user-email">Student Account</span>
-          <button class="pro-gate-logout-btn" id="pro-gate-signout-btn" onclick="signOut()" title="Sign out of this account">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Main Gate Card -->
-      <div class="pro-gate-card">
-        
-        <!-- State 1: Choose & Activate Pro Plan (Default) -->
-        <div id="pro-gate-purchase-state" class="pro-gate-state">
-          
-          <div class="pro-gate-header">
-            <div class="pro-vip-badge">
-              <span class="vip-glow-dot"></span>
-              <span>STUDYVAULT PRO REQUIRED</span>
-            </div>
-            <h2 class="pro-gate-title">Choose Pro to Access StudyVault</h2>
-            <p class="pro-gate-desc" id="pro-gate-desc">
-              Your account requires an active Pro subscription to access lecture notes, exams, daily challenges, and AI tutor. Unlock everything below for just ₹129 (or ₹29 for students).
-            </p>
-          </div>
-
-          <!-- STUDENT OFFER CALLOUT & VERIFICATION WIDGET -->
-          <div class="student-offer-wrapper">
-            <!-- Unverified Student Offer Card -->
-            <div id="student-offer-card" class="student-offer-card">
-              <div class="student-offer-head">
-                <div class="student-offer-badge">
-                  <svg class="student-cap-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                  <span>STUDENT OFFER AVAILABLE</span>
-                </div>
-                <div class="student-offer-price-tag">
-                  <span class="save-tag">SAVE ₹100</span>
-                  <span class="student-deal">Only <strong>₹29</strong></span>
-                </div>
-              </div>
-
-              <!-- Step 1: Enter Student College ID / Roll Number -->
-              <div id="student-step-input" class="student-offer-body">
-                <p class="student-offer-text">
-                  Enter your official College Student ID or Roll Number below. A unique unlock code will be sent directly to your registered personal email (<strong id="student-send-target-email" style="color:#10B981;">your.email@gmail.com</strong>) to unlock <strong>StudyVault Pro</strong> for just <strong>₹29</strong>!
-                </p>
-                <div class="student-verify-row">
-                  <div class="student-input-wrap">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                    <input type="text" id="student-id-input" placeholder="e.g. Roll No / Student ID (e.g. 2024CS042)" autocomplete="off" onkeypress="if(event.key==='Enter') sendStudentVerificationOtp()" />
-                  </div>
-                  <button type="button" class="btn-verify-student" id="btn-verify-student" onclick="sendStudentVerificationOtp()">
-                    <span id="btn-verify-student-text">Get Verification Code</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                  </button>
-                </div>
-                <div id="student-verify-error" class="student-verify-error hidden"></div>
-              </div>
-
-              <!-- Step 2: Confirm 6-Digit OTP Code Sent to Personal Logged-In Email -->
-              <div id="student-step-otp" class="student-offer-body hidden">
-                <p class="student-offer-text">
-                  A unique 6-digit verification code was sent to your registered email <strong id="student-otp-target-display" style="color:#10B981;">your.email@gmail.com</strong>. Check your inbox and enter the code below:
-                </p>
-                <div class="student-verify-row">
-                  <div class="student-input-wrap" style="max-width: 220px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <input type="text" id="student-otp-input" placeholder="6-digit code" maxlength="6" autocomplete="off" style="letter-spacing: 4px; font-weight: 800; text-align: center; font-family: monospace;" onkeypress="if(event.key==='Enter') confirmStudentOtp()" />
-                  </div>
-                  <button type="button" class="btn-verify-student" id="btn-confirm-otp" onclick="confirmStudentOtp()">
-                    <span>Confirm &amp; Unlock ₹29</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                  </button>
-                  <button type="button" class="btn-change-student" onclick="backToStudentInput()">Change ID</button>
-                </div>
-                <div class="student-otp-actions" style="margin-top: 8px; display: flex; align-items: center; gap: 12px; font-size: 0.78rem; color: var(--text-3);">
-                  <span>Didn't receive code?</span>
-                  <button type="button" id="btn-resend-otp" class="btn-resend-link" onclick="sendStudentVerificationOtp(true)">Resend Code</button>
-                  <span id="resend-countdown" class="hidden" style="color: var(--text-3); font-size: 0.75rem;"></span>
-                </div>
-                <div id="student-otp-error" class="student-verify-error hidden"></div>
-              </div>
-            </div>
-
-            <!-- Verified Student Offer Banner -->
-            <div id="student-verified-banner" class="student-verified-banner hidden">
-              <div class="student-verified-left">
-                <div class="verified-icon-circle">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                </div>
-                <div>
-                  <div class="verified-heading">
-                    <strong>Student Offer Unlocked!</strong>
-                    <span class="verified-pill">₹29 Special Rate</span>
-                  </div>
-                  <div class="verified-subtext">
-                    Verified Student ID: <code id="verified-student-id-display">STUDENT-ID</code> — Standard ₹129 reduced to <strong>₹29</strong>.
-                  </div>
-                </div>
-              </div>
-              <button type="button" class="btn-change-student" onclick="resetStudentVerification()" title="Use standard pricing or change ID">Change</button>
-            </div>
-          </div>
-
-          <div class="pro-gate-split">
-            <!-- Left: Value Proposition & Feature Highlights -->
-            <div class="pro-gate-perks">
-              <div class="pro-pricing-tag">
-                <div class="price-bubble">
-                  <span class="currency">₹</span>
-                  <span class="amount" id="pro-gate-price-amount">129</span>
-                  <span class="tenure">/ full access</span>
-                </div>
-                <div class="price-strikethrough">
-                  <span class="original-price" id="pro-gate-original-price">₹499</span>
-                  <span class="discount-pill" id="pro-gate-discount-pill">74% OFF</span>
-                </div>
-              </div>
-
-              <div class="pro-perks-list">
-                <div class="perk-item">
-                  <div class="perk-icon-box">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                  </div>
-                  <div>
-                    <strong>Complete Notes &amp; Syllabus</strong>
-                    <p>Verified notes for all 11+ curriculum subjects with instant PDF view.</p>
-                  </div>
-                </div>
-                <div class="perk-item">
-                  <div class="perk-icon-box">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-                  </div>
-                  <div>
-                    <strong>Full Mock Exams &amp; PYQs</strong>
-                    <p>Live timed exams with instant scoring and previous year question solutions.</p>
-                  </div>
-                </div>
-                <div class="perk-item">
-                  <div class="perk-icon-box">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>
-                  </div>
-                  <div>
-                    <strong>God-Mode AI Study Tutor</strong>
-                    <p>Instant answers, code debugging, active recall &amp; concept explainers.</p>
-                  </div>
-                </div>
-                <div class="perk-item">
-                  <div class="perk-icon-box">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                  </div>
-                  <div>
-                    <strong>Daily Challenges &amp; Brainstorms</strong>
-                    <p>Compiler judge, interactive MCQs, and continuous progress tracking.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: One-Step UPI Payment & UTR Submission -->
-            <div class="pro-gate-paybox">
-              <div class="pro-pay-header">
-                <span class="step-num">Step 1</span>
-                <strong id="pro-gate-step1-label">Scan &amp; Pay ₹129 via UPI</strong>
-              </div>
-
-              <div class="pro-qr-wrapper">
-                <img id="pro-gate-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&amp;data=upi%3A%2F%2Fpay%3Fpa%3D8159813896-4%40ybl%26pn%3DStudyVault%26am%3D129.00%26cu%3DINR" alt="UPI QR Code" />
-                <div class="qr-scan-badge" id="pro-gate-qr-badge">Scan with GPay, PhonePe, Paytm or Any UPI</div>
-              </div>
-
-              <!-- Direct 1-tap app launch for mobile -->
-              <a id="pro-gate-direct-upi-btn" href="upi://pay?pa=8159813896-4@ybl&pn=StudyVault&am=129.00&cu=INR" class="btn-direct-upi">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                <span id="pro-gate-direct-upi-text">Pay ₹129 via Installed UPI App</span>
-              </a>
-
-              <div class="pro-upi-copy-row">
-                <span class="upi-vpa-text">UPI ID: <strong>8159813896-4@ybl</strong></span>
-                <button class="btn-copy-upi" onclick="copyUpiVpa('8159813896-4@ybl')" type="button">Copy</button>
-              </div>
-
-              <div class="pro-utr-block">
-                <div class="pro-pay-header" style="margin-top: 14px;">
-                  <span class="step-num">Step 2</span>
-                  <strong>Enter 12-Digit UPI Ref / UTR</strong>
-                </div>
-                <div class="utr-input-box">
-                  <input type="text" id="pro-gate-utr-input" placeholder="e.g. 430129845612" maxlength="22" autocomplete="off" />
-                  <button type="button" id="pro-gate-activate-btn" class="btn-activate-pro" onclick="submitProGatePayment()">
-                    <span id="pro-gate-activate-btn-text">Activate Pro Access</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                  </button>
-                </div>
-                <p class="pro-gate-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px; display: inline-block;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Transactions verified securely by admin. Access is granted as soon as payment is confirmed.</p>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-        <!-- State 2: Verification Pending State -->
-        <div id="pro-gate-pending-state" class="pro-gate-state hidden">
-          <div class="pending-notice-card">
-            <div class="pending-pulse-ring">
-              <div class="pending-clock-icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              </div>
-            </div>
-            <h3 class="pending-title">Payment Verification in Progress</h3>
-            <p class="pending-sub" id="pending-amount-sub">Your payment has been submitted. Our team verifies UPI transactions rapidly.</p>
-
-            <div class="pending-meta-box">
-              <div class="meta-line">
-                <span>Submitted UTR:</span>
-                <code id="pending-display-utr">Pending Submission</code>
-              </div>
-              <div class="meta-line">
-                <span>Plan:</span>
-                <strong id="pending-plan-display" style="color: #F59E0B;">StudyVault Pro (₹129)</strong>
-              </div>
-              <div class="meta-line">
-                <span>Status:</span>
-                <span class="status-pill-pending">Awaiting Admin Approval</span>
-              </div>
-            </div>
-
-            <div class="pending-actions">
-              <button class="btn-check-status" onclick="checkProStatusNow(true)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                <span>Check Status Now</span>
-              </button>
-              <button class="btn-resubmit-utr" onclick="showProGatePurchase()">
-                <span>Re-enter UTR / Change Transaction</span>
-              </button>
-            </div>
-
-            <p class="pending-auto-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px; display: inline-block;"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>This screen auto-refreshes. As soon as approved, your dashboard unlocks automatically.</p>
-          </div>
-        </div>
-
-      </div>
-
     </div>
   </div>
 
