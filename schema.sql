@@ -370,3 +370,21 @@ DROP POLICY IF EXISTS "notices_write_public" ON notices;
 CREATE POLICY "notices_read_public" ON notices FOR SELECT TO public USING (true);
 CREATE POLICY "notices_write_public" ON notices FOR ALL TO public USING (true) WITH CHECK (true);
 
+-- ── 11. NOTICE REPLIES (Editable White Page Replies & Attachments) ──
+CREATE TABLE IF NOT EXISTS notice_replies (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  notice_id uuid REFERENCES notices(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_email text,
+  user_name text,
+  content_html text,
+  attachments jsonb DEFAULT '[]',
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE notice_replies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "notice_replies_read" ON notice_replies;
+DROP POLICY IF EXISTS "notice_replies_write" ON notice_replies;
+CREATE POLICY "notice_replies_read" ON notice_replies FOR SELECT TO authenticated USING (true);
+CREATE POLICY "notice_replies_write" ON notice_replies FOR ALL TO authenticated USING (true) WITH CHECK (true);
+

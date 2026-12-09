@@ -1251,9 +1251,12 @@ async function loadNotices() {
   groupsMap.forEach((grp) => {
     const itemsHtml = grp.items.map(({ notice: n, timeInfo }, i) => {
       const links = Array.isArray(n.links) ? n.links : [];
+      const allowReply = links.some(lk => lk && lk.label === '__sv_allow_reply__' && lk.url === 'true');
+      const visibleLinks = links.filter(lk => lk && lk.label !== '__sv_allow_reply__');
+      const safeTitle = escHtml(n.title).replace(/'/g, "\\'");
       let fileHtml = '';
       if (n.file_url) {
-        fileHtml = `<button class="note-btn" style="background: var(--accent); color: white; border: none; margin-right: 8px;" onclick="openFileViewer('${n.file_url}', '${escHtml(n.title)}', 'free')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Open Attachment</button>`;
+        fileHtml = `<button class="note-btn" style="background: var(--accent); color: white; border: none; margin-right: 8px;" onclick="openFileViewer('${n.file_url}', '${safeTitle}', 'free')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Open Attachment</button>`;
       }
       return `
       <div class="note-card reveal-up ${i % 3 === 1 ? 'delay-1' : ''}" style="margin-bottom: 14px;">
@@ -1270,7 +1273,16 @@ async function loadNotices() {
           <div class="note-footer">
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
               ${fileHtml}
-              ${links.length ? links.map(lk => `<a href="${escHtml(lk.url)}" target="_blank" class="note-btn">${escHtml(lk.label)}</a>`).join('') : ''}
+              ${visibleLinks.length ? visibleLinks.map(lk => `<a href="${escHtml(lk.url)}" target="_blank" class="note-btn">${escHtml(lk.label)}</a>`).join('') : ''}
+              ${allowReply ? `
+                <button class="note-btn notice-reply-action-btn" onclick="openNoticeReplyModal('${n.id}', '${safeTitle}')">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                  <span>Reply the Notice</span>
+                </button>
+              ` : ''}
+              ${adminMode && allowReply ? `
+                <button class="note-btn" style="background:rgba(99,102,241,0.12); color:#6366F1; border-color:rgba(99,102,241,0.3);" onclick="viewNoticeReplies('${n.id}', '${safeTitle}')">View Replies</button>
+              ` : ''}
             </div>
             ${adminMode ? `<button class="note-btn admin-del-btn" onclick="deleteNotice('${n.id}')">Delete</button>` : ''}
           </div>
@@ -4484,15 +4496,20 @@ window.uploadNotice = async function() {
   }
   
   const links = linkUrl ? [{ label: 'View Link', url: linkUrl }] : [];
+  const allowReply = qs('#anot-allow-reply')?.checked || false;
+  if (allowReply) {
+    links.push({ label: '__sv_allow_reply__', url: 'true' });
+  }
   const { error } = await supabase.from('notices').insert({ 
     title, type, body, links, file_url: publicUrl, file_name: fileName 
   });
   
-  btn.disabled = false; btn.textContent = 'Post Notice';
+  btn.disabled = false; btn.textContent = 'Publish Announcement';
   
   if (error) {
     showToast('Failed to post: ' + error.message, 'error');
   } else {
+    if (qs('#anot-allow-reply')) qs('#anot-allow-reply').checked = false;
     closeAdminPanel(); loadNotices(); showToast('Notice posted!', 'success');
 
     // Send official email broadcast if admin enabled it
@@ -4697,6 +4714,309 @@ window.loadChallengeSubmissions = async function() {
 window.deleteNote = async (id) => { if (confirm('Delete?')) { await supabase.from('notes').delete().eq('id',id); loadNotes(); } };
 window.deleteExam = async (id) => { if (confirm('Delete?')) { await supabase.from('exams').delete().eq('id',id); loadExams(); } };
 window.deleteNotice = async (id) => { if (confirm('Delete?')) { await supabase.from('notices').delete().eq('id',id); loadNotices(); } };
+
+/* ── NOTICE REPLY (EDITABLE WHITE PAGE & FILE UPLOADS) ──── */
+let activeReplyNoticeId = null;
+let noticeReplyAttachments = [];
+
+function sanitizeReplyHtml(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son\w+="[^"]*"/gi, '')
+    .replace(/\son\w+='[^']*'/gi, '');
+}
+
+function formatBytes(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderNoticeReplyAttachments() {
+  const container = qs('#notice-reply-attachments');
+  if (!container) return;
+  if (!noticeReplyAttachments.length) {
+    container.innerHTML = '';
+    container.classList.add('hidden');
+    return;
+  }
+  container.classList.remove('hidden');
+  container.innerHTML = `
+    <div class="wp-attach-header">Attached Files (${noticeReplyAttachments.length})</div>
+    <div class="wp-attach-grid">
+      ${noticeReplyAttachments.map((att, idx) => {
+        const isImg = (att.type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(att.name || '');
+        return `
+          <div class="wp-attach-card">
+            ${isImg
+              ? `<a href="${escHtml(att.url)}" target="_blank" rel="noopener noreferrer" class="wp-attach-thumb"><img src="${escHtml(att.url)}" alt="${escHtml(att.name)}" /></a>`
+              : `<a href="${escHtml(att.url)}" target="_blank" rel="noopener noreferrer" class="wp-attach-file-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></a>`
+            }
+            <div class="wp-attach-info">
+              <a href="${escHtml(att.url)}" target="_blank" rel="noopener noreferrer" class="wp-attach-name" title="${escHtml(att.name)}">${escHtml(att.name)}</a>
+              <span class="wp-attach-size">${formatBytes(att.size)}</span>
+            </div>
+            <button type="button" class="wp-attach-remove" onclick="removeNoticeReplyAttachment(${idx})" title="Remove">&times;</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+window.removeNoticeReplyAttachment = function(idx) {
+  noticeReplyAttachments.splice(idx, 1);
+  renderNoticeReplyAttachments();
+};
+
+window.formatWhitePage = function(cmd, val = null) {
+  const editor = qs('#notice-reply-editor');
+  if (editor) editor.focus();
+  try {
+    document.execCommand(cmd, false, val);
+  } catch (_) {}
+};
+
+window.handleNoticeReplyFileSelect = async function(event) {
+  const files = Array.from(event?.target?.files || []);
+  if (!files.length || !activeReplyNoticeId || !currentUser) return;
+
+  const statusEl = qs('#notice-reply-status');
+  const submitBtn = qs('#notice-reply-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (statusEl) statusEl.textContent = `Uploading ${file.name} (${i + 1}/${files.length})...`;
+    const cleanName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '_');
+    const storagePath = `notice_replies/${activeReplyNoticeId}/${currentUser.id}/${Date.now()}_${cleanName}`;
+    const { error: upErr } = await supabase.storage.from('studyvault').upload(storagePath, file, { upsert: true });
+    if (upErr) {
+      showToast(`Failed to upload ${file.name}: ${upErr.message}`, 'error');
+      continue;
+    }
+    const { data: pubData } = supabase.storage.from('studyvault').getPublicUrl(storagePath);
+    noticeReplyAttachments.push({
+      name: file.name,
+      type: file.type || 'application/octet-stream',
+      size: file.size || 0,
+      url: pubData.publicUrl
+    });
+    renderNoticeReplyAttachments();
+  }
+
+  if (event?.target) event.target.value = '';
+  if (statusEl) statusEl.textContent = 'Files attached. Click Submit Reply when ready.';
+  if (submitBtn) submitBtn.disabled = false;
+};
+
+window.openNoticeReplyModal = async function(noticeId, noticeTitle) {
+  if (!currentUser) return;
+  activeReplyNoticeId = noticeId;
+  noticeReplyAttachments = [];
+
+  const modal = qs('#notice-reply-modal');
+  const titleEl = qs('#notice-reply-modal-title');
+  const editor = qs('#notice-reply-editor');
+  const statusEl = qs('#notice-reply-status');
+
+  if (titleEl) titleEl.textContent = `Reply: ${noticeTitle || 'Notice'}`;
+  if (editor) editor.innerHTML = '';
+  if (statusEl) statusEl.textContent = 'Write anything on this white page or upload any file.';
+  renderNoticeReplyAttachments();
+
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+  document.body.style.overflow = 'hidden';
+
+  // Load previous reply if this student already submitted one
+  try {
+    let existing = null;
+    const { data: nrData, error: nrErr } = await supabase
+      .from('notice_replies')
+      .select('*')
+      .eq('notice_id', noticeId)
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (!nrErr && nrData && nrData.length > 0) {
+      existing = nrData[0];
+    } else if (nrErr) {
+      const { data: spData } = await supabase
+        .from('study_plan')
+        .select('*')
+        .eq('day_name', `notice_reply_${noticeId}`)
+        .order('created_at', { ascending: false });
+      const match = (spData || []).find(r => r.items && r.items.user_id === currentUser.id);
+      if (match) existing = match.items;
+    }
+
+    if (existing) {
+      if (editor && existing.content_html) editor.innerHTML = sanitizeReplyHtml(existing.content_html);
+      if (Array.isArray(existing.attachments)) {
+        noticeReplyAttachments = [...existing.attachments];
+        renderNoticeReplyAttachments();
+      }
+      if (statusEl) statusEl.textContent = 'Loaded your previous reply. You can edit and re-submit.';
+    }
+  } catch (_) {}
+
+  setTimeout(() => editor?.focus(), 80);
+};
+
+window.closeNoticeReplyModal = function() {
+  const modal = qs('#notice-reply-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+  document.body.style.overflow = '';
+  activeReplyNoticeId = null;
+  noticeReplyAttachments = [];
+};
+
+window.submitNoticeReply = async function() {
+  if (!activeReplyNoticeId || !currentUser) return;
+  const editor = qs('#notice-reply-editor');
+  const submitBtn = qs('#notice-reply-submit-btn');
+  const rawHtml = editor ? editor.innerHTML : '';
+  const plainText = editor ? editor.innerText.trim() : '';
+
+  if (!plainText && noticeReplyAttachments.length === 0) {
+    showToast('Please write something on the white page or upload a file first.', 'error');
+    editor?.focus();
+    return;
+  }
+
+  const cleanHtml = sanitizeReplyHtml(rawHtml);
+  const userName = userProfile?.display_name || currentUser.email.split('@')[0];
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+  }
+
+  const payload = {
+    notice_id: activeReplyNoticeId,
+    user_id: currentUser.id,
+    user_email: currentUser.email,
+    user_name: userName,
+    content_html: cleanHtml,
+    attachments: noticeReplyAttachments
+  };
+
+  let saved = false;
+  let lastErr = null;
+
+  const { error: nrErr } = await supabase.from('notice_replies').insert(payload);
+  if (!nrErr) {
+    saved = true;
+  } else {
+    lastErr = nrErr;
+    // Fallback to study_plan if notice_replies table hasn't been created yet
+    const { error: spErr } = await supabase.from('study_plan').insert({
+      day_name: `notice_reply_${activeReplyNoticeId}`,
+      day_status: 'active',
+      items: { ...payload, created_at: new Date().toISOString() }
+    });
+    if (!spErr) saved = true;
+    else lastErr = spErr;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit Reply';
+  }
+
+  if (!saved) {
+    showToast('Could not submit reply: ' + (lastErr?.message || 'Unknown error'), 'error');
+    return;
+  }
+
+  showToast('Your reply has been submitted!', 'success');
+  closeNoticeReplyModal();
+};
+
+window.viewNoticeReplies = async function(noticeId, noticeTitle) {
+  if (!adminMode) return;
+  const modal = qs('#admin-view-subs-modal');
+  const titleEl = qs('#admin-view-subs-title');
+  const subEl = qs('#admin-view-subs-subtitle');
+  const contentEl = qs('#admin-view-subs-content');
+
+  if (titleEl) titleEl.textContent = `Notice Replies: ${noticeTitle || 'Notice'}`;
+  if (subEl) subEl.textContent = 'Student white-page responses and uploaded attachments';
+  if (contentEl) contentEl.innerHTML = '<div style="color:var(--text-2);">Loading student replies...</div>';
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+
+  let replies = [];
+  const { data: nrData, error: nrErr } = await supabase
+    .from('notice_replies')
+    .select('*')
+    .eq('notice_id', noticeId)
+    .order('created_at', { ascending: false });
+
+  if (!nrErr && nrData) {
+    replies = nrData;
+  }
+
+  // Also check study_plan fallback records
+  const { data: spData } = await supabase
+    .from('study_plan')
+    .select('*')
+    .eq('day_name', `notice_reply_${noticeId}`)
+    .order('created_at', { ascending: false });
+
+  if (spData && spData.length) {
+    spData.forEach(row => {
+      if (row.items && typeof row.items === 'object') {
+        replies.push({ ...row.items, created_at: row.items.created_at || row.created_at });
+      }
+    });
+  }
+
+  if (!replies.length) {
+    if (contentEl) contentEl.innerHTML = '<div style="color:var(--text-3); padding:20px; text-align:center;">No student replies submitted for this notice yet.</div>';
+    return;
+  }
+
+  if (contentEl) {
+    contentEl.innerHTML = replies.map(rep => {
+      const atts = Array.isArray(rep.attachments) ? rep.attachments : [];
+      return `
+        <div style="background:var(--bg-3); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong style="color:var(--text-1); font-size:0.95rem;">${escHtml(rep.user_name || rep.user_email || 'Student')}</strong>
+              <span style="color:var(--text-3); font-size:0.78rem; margin-left:8px;">${escHtml(rep.user_email || '')}</span>
+            </div>
+            <span style="color:var(--text-3); font-size:0.76rem;">${rep.created_at ? fmt(rep.created_at) : ''}</span>
+          </div>
+          ${rep.content_html ? `
+            <div class="white-page-reply-preview">${sanitizeReplyHtml(rep.content_html)}</div>
+          ` : ''}
+          ${atts.length ? `
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
+              ${atts.map(a => `
+                <a href="${escHtml(a.url)}" target="_blank" rel="noopener noreferrer" class="note-btn" style="display:inline-flex; align-items:center; gap:6px; background:rgba(59,130,246,0.12); color:#60A5FA; border-color:rgba(59,130,246,0.3);">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  <span>${escHtml(a.name || 'Attachment')}</span>
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+};
 
 window.showToast = function(msg, type='info', duration=3200) {
   qsa('.sv-toast').forEach(oldToast => {

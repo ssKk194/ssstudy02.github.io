@@ -1152,6 +1152,15 @@
             <input type="file" id="anot-file" class="admin-file-input" accept=".pdf" />
           </div>
 
+          <!-- Allow Student Reply Toggle -->
+          <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <strong style="font-size:0.9rem; color:var(--text-1); display:block;">Allow Student Reply (Editable White Page)</strong>
+              <span style="font-size:0.75rem; color:var(--text-3);">Students see a "Reply the Notice" button with an editable white page to write &amp; upload files</span>
+            </div>
+            <input type="checkbox" id="anot-allow-reply" style="width:20px; height:20px; cursor:pointer;" />
+          </div>
+
           <!-- Simple Email Toggle -->
           <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between;">
             <div>
@@ -1416,6 +1425,56 @@
       </div>
       <div id="admin-view-subs-content" style="padding:20px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:16px;">
         <div style="color:var(--text-2);">Loading submissions...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTICE REPLY MODAL (EDITABLE WHITE PAGE) -->
+  <div class="modal hidden" id="notice-reply-modal" style="position:fixed; inset:0; background:rgba(8,11,18,0.86); z-index:3650; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(8px); padding:16px;">
+    <div class="white-page-modal-shell">
+      <div class="white-page-modal-topbar">
+        <div>
+          <span class="white-page-kicker">Notice Reply</span>
+          <h3 id="notice-reply-modal-title" class="white-page-modal-title">Reply to Notice</h3>
+        </div>
+        <button class="admin-close-btn" onclick="closeNoticeReplyModal()" style="font-size:1.4rem;" title="Close">&times;</button>
+      </div>
+
+      <!-- Formatting Toolbar -->
+      <div class="white-page-toolbar" role="toolbar" aria-label="Text formatting">
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('bold')" title="Bold"><strong>B</strong></button>
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('italic')" title="Italic"><em>I</em></button>
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('underline')" title="Underline"><u>U</u></button>
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('formatBlock', 'H3')" title="Heading">H</button>
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('insertUnorderedList')" title="Bullet List">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        </button>
+        <button type="button" class="wp-tool-btn" onclick="formatWhitePage('removeFormat')" title="Clear Formatting">Clear</button>
+        <div style="flex:1;"></div>
+        <label class="wp-upload-trigger" title="Upload any file (PDF, image, document, zip, code)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <span>Upload Anything</span>
+          <input type="file" id="notice-reply-file-input" multiple onchange="handleNoticeReplyFileSelect(event)" style="display:none;" />
+        </label>
+      </div>
+
+      <!-- Crisp Editable White Paper Surface -->
+      <div class="white-page-scroll-area">
+        <div class="white-page-sheet">
+          <div id="notice-reply-editor" class="white-page-editor" contenteditable="true" data-placeholder="Click anywhere on this white page and write your reply..."></div>
+
+          <!-- Uploaded Attachments Preview inside the White Page -->
+          <div id="notice-reply-attachments" class="white-page-attachments hidden"></div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="white-page-footer">
+        <span id="notice-reply-status" style="font-size:0.8rem; color:var(--text-3);">Write your response or attach any file above.</span>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button type="button" class="btn-secondary" onclick="closeNoticeReplyModal()" style="padding:9px 16px;">Cancel</button>
+          <button type="button" id="notice-reply-submit-btn" class="admin-submit-btn" onclick="submitNoticeReply()" style="width:auto; padding:10px 22px; margin:0;">Submit Reply</button>
+        </div>
       </div>
     </div>
   </div>
