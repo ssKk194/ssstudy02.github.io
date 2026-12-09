@@ -2162,6 +2162,23 @@ button:active, .btn-secondary:active, .btn-premium:active, .filter-tab:active,
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
 }
+.subject-item-btn.chatgpt-action-btn {
+  background: rgba(16, 163, 127, 0.14);
+  border: 1px solid rgba(16, 163, 127, 0.35);
+  color: #10B981;
+}
+.subject-item-btn.chatgpt-action-btn:hover {
+  background: #10A37F;
+  border-color: #10A37F;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(16, 163, 127, 0.35);
+}
+.subject-item-btn.chatgpt-action-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
 .subject-item-btn.external-action-btn {
   background: var(--bg-2);
   border-color: var(--border);

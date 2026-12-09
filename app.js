@@ -931,6 +931,10 @@ function renderSubjectItemRow(item) {
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             <span>View PDF</span>
           </button>
+          <button class="subject-item-btn chatgpt-action-btn" onclick="openNoteInChatGPT('${item.file_url}', '${escHtml(item.title).replace(/'/g, "\\'")}', '${escHtml(SUBJECTS[item.subject] || item.subject || 'General').replace(/'/g, "\\'")}', this)" title="Open this note in ChatGPT">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a4 4 0 0 1 3.46 6 4 4 0 0 1-1.46 5.46A4 4 0 0 1 13 21.8V22a4 4 0 0 1-5-3.87 4 4 0 0 1-3.46-5.67A4 4 0 0 1 6 6.54 4 4 0 0 1 12 2z"></path></svg>
+            <span>ChatGPT</span>
+          </button>
           <a class="subject-item-btn external-action-btn" href="${item.file_url}" target="_blank" rel="noopener noreferrer" title="Open or download in new tab">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
           </a>
@@ -3202,14 +3206,17 @@ window.deleteDailyChallenge = async function(id) {
   }
 };
 
-/* ── FILE VIEWER ─────────────────────────────────────── */
+/* ── FILE VIEWER & CHATGPT INTEGRATION ─────────────────── */
+let currentViewerFile = { url: '', title: '' };
+
 window.openFileViewer = function(url, title) {
   const overlay = qs('#file-viewer-overlay');
   const frame = qs('#file-viewer-frame');
   const titleEl = qs('#file-viewer-title');
   if (!overlay || !frame) return;
   
-  titleEl.textContent = title || 'Document Preview';
+  currentViewerFile = { url: url || '', title: title || 'Document Preview' };
+  titleEl.textContent = currentViewerFile.title;
   frame.src = url;
   overlay.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -3220,6 +3227,72 @@ window.closeFileViewer = function() {
   if (overlay) overlay.classList.add('hidden');
   document.body.style.overflow = '';
   qs('#file-viewer-frame').src = '';
+  currentViewerFile = { url: '', title: '' };
+};
+
+window.openCurrentViewerInChatGPT = function(btnEl) {
+  if (!currentViewerFile.url) return;
+  window.openNoteInChatGPT(currentViewerFile.url, currentViewerFile.title, 'StudyVault', btnEl);
+};
+
+async function triggerPdfDownload(fileUrl, title) {
+  const safeName = `${(title || 'StudyVault_Note').replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
+  try {
+    const res = await fetch(fileUrl);
+    if (!res.ok) throw new Error('Fetch failed');
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  } catch (_) {
+    try {
+      const a = document.createElement('a');
+      a.href = fileUrl;
+      a.download = safeName;
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (__) {}
+  }
+}
+
+window.openNoteInChatGPT = async function(fileUrl, title, subjectName = 'General', btnEl = null) {
+  if (!fileUrl) return;
+
+  // Open ChatGPT tab synchronously on click to avoid popup blockers
+  const cgWin = window.open('about:blank', '_blank');
+
+  const origHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<span>Opening...</span>';
+  }
+
+  // Download the note PDF directly so it is ready to upload/drop into ChatGPT
+  await triggerPdfDownload(fileUrl, title);
+
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.innerHTML = origHtml;
+  }
+
+  // Minimalist prompt so the user can edit/ask whatever they want
+  const prompt = `Note: ${title} (${subjectName})\nFile URL: ${fileUrl}\n\n`;
+  const chatGptUrl = `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
+
+  if (cgWin && !cgWin.closed) {
+    cgWin.location.href = chatGptUrl;
+  } else {
+    window.open(chatGptUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  showToast('Note downloaded & ChatGPT opened — attach the downloaded PDF and edit your prompt.', 'success', 5000);
 };
 
 /* ── SETTINGS PAGE ───────────────────────────────────── */
